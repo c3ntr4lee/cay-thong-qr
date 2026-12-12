@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Cây thông QR</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#F7F1E3;font-family:system-ui,"Segoe UI",Roboto,sans-serif;color:#14532D}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  h1{font-family:Georgia,serif;position:fixed;top:14px;left:0;right:0;margin:0;text-align:center;font-style:italic;font-weight:400;font-size:clamp(26px,6vw,44px);pointer-events:none;transition:opacity .4s}
+  .bar{position:fixed;bottom:18px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+  button{pointer-events:auto;font:inherit;font-size:17px;padding:11px 26px;border:0;border-radius:999px;background:#14532D;color:#FBF6EC;box-shadow:0 4px 14px rgba(20,83,45,.3);cursor:pointer}
+  button:focus-visible{outline:3px solid #E8A92B;outline-offset:3px}
+  .hint{font-size:13px;opacity:.7;text-align:center;padding:0 16px}
+  body.qr h1{opacity:0}
+</style>
+</head>
+<body>
+<h1>Merry Christmas</h1>
+<canvas id="c" aria-label="Cây thông 3D, nhìn từ trên ngọn xuống để thấy mã QR"></canvas>
+<div class="bar">
+  <button id="btn" type="button">Nhìn từ trên xuống</button>
+  <div class="hint">Kéo ngang để xoay · kéo xuống để nhìn từ trên ngọn · cuộn hoặc chụm hai ngón để phóng to</div>
+</div>
+<script>
+const M = [[1,1,1,1,1,1,1,0,0,1,1,1,1,0,0,1,0,1,1,0,0,0,1,0,0,0,1,0,0,1,1,0,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0,0,1,0,0,1,1,0,1,1,1,1,1,1,1],[1,0,0,0,0,0,1,0,1,1,1,0,1,1,0,0,0,1,1,0,0,1,0,1,0,1,0,1,1,1,1,0,0,0,1,1,0,0,1,1,0,1,0,1,1,1,1,1,0,0,0,1,1,0,1,0,0,0,0,0,1],[1,0,1,1,1,0,1,0,1,1,1,1,1,1,1,0,0,0,0,1,0,1,1,1,0,1,0,0,1,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,1,1,1,0,1,1,1,1,0,1,0,1,1,1,0,1],[1,0,1,1,1,0,1,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1,0,1,0,1,0,0,0,1,0,1,1,0,1,0,1,0,1,0,1,1,1,0,1],[1,0,1,1,1,0,1,0,0,0,1,0,1,0,1,1,0,1,1,1,1,0,1,1,0,1,0,1,1,1,1,1,1,0,0,1,1,0,1,1,0,1,0,0,1,0,0,0,0,1,1,1,0,0,1,0,1,1,1,0,1],[1,0,0,0,0,0,1,0,0,1,0,1,1,0,0,0,1,0,0,1,1,0,1,0,1,0,1,1,1,0,0,0,1,0,1,1,1,0,1,0,1,1,1,1,0,1,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1],[1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,1,0,0,1,0,1,1,0,0,1,1,0,1,1,0,1,0,1,1,1,0,0,0,1,1,1,0,1,0,1,1,1,1,0,0,1,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0],[0,1,1,1,0,1,1,0,0,1,1,1,0,0,1,1,0,1,1,1,1,0,0,1,1,0,0,1,1,1,1,1,1,0,0,0,0,1,0,0,1,1,0,0,0,0,1,0,0,1,1,1,0,0,0,0,0,0,1,1,0],[0,1,0,0,0,0,0,0,0,0,1,1,0,1,0,0,0,0,0,1,1,1,0,0,0,0,1,1,1,1,1,0,1,1,1,0,1,0,0,1,0,0,1,1,0,1,0,1,0,0,0,1,0,0,1,1,1,0,0,0,0],[0,0,0,1,1,0,1,1,0,1,1,1,1,0,1,1,0,0,0,1,0,1,0,1,1,1,0,1,0,1,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,1,1,0,0,1,0,0,0,0,1,1,1,1,0,0,0],[0,0,1,0,0,0,0,0,1,1,1,0,0,0,0,0,0,1,0,1,1,1,0,0,1,1,0,1,1,0,1,0,0,1,1,1,1,0,0,1,0,0,0,0,1,1,1,1,1,1,0,0,0,1,0,0,1,0,1,0,1],[0,0,1,1,1,0,1,1,1,0,1,0,1,0,0,1,0,1,0,0,0,0,1,0,0,0,0,0,0,1,1,0,1,0,1,0,1,0,0,1,0,0,1,0,0,0,1,0,1,0,0,0,1,1,0,0,0,0,1,1,0],[1,1,1,1,0,0,0,1,0,0,0,1,0,1,1,1,1,0,1,1,0,0,0,1,1,1,0,0,0,0,1,0,1,0,1,0,1,0,1,1,0,1,0,0,0,0,0,1,0,0,1,0,0,1,0,0,0,1,0,0,1],[1,0,1,1,1,1,1,0,1,1,1,0,0,1,1,1,1,0,0,0,1,1,1,0,0,0,1,0,0,0,1,0,0,0,0,1,0,0,1,0,0,1,1,1,0,1,0,0,0,0,1,1,1,1,1,1,0,1,1,0,0],[1,0,1,1,1,0,0,1,0,0,1,0,1,1,1,1,0,0,0,0,1,1,1,1,0,0,0,0,0,1,1,0,1,0,0,0,0,0,0,0,1,0,1,1,1,1,1,1,0,1,0,0,0,1,0,1,1,0,0,1,0],[1,0,1,1,0,0,1,1,0,1,0,1,0,1,0,0,0,0,1,0,1,1,1,1,0,0,0,1,0,0,0,0,1,1,0,0,0,1,0,0,0,1,0,0,1,0,0,1,0,1,1,1,1,1,1,0,1,1,0,0,0],[0,0,1,0,0,1,0,1,1,0,1,0,0,1,1,1,0,0,0,0,1,1,0,1,1,0,1,0,1,1,0,0,0,0,0,0,0,1,0,1,1,0,0,0,0,1,1,0,0,0,0,0,1,0,0,1,0,1,0,1,1],[1,0,0,0,0,1,1,0,1,1,0,1,0,0,1,1,1,0,1,0,0,0,1,0,0,0,1,1,1,0,1,1,1,1,0,0,0,1,1,1,0,1,0,0,0,0,0,0,1,0,0,1,0,0,0,0,1,1,1,0,1],[0,0,0,1,0,1,0,1,1,1,1,0,0,1,0,0,1,0,0,0,0,0,1,0,1,1,0,1,1,0,1,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,0,0,1,1,1,0,0,1,1,1,0,1,0,0,0],[0,0,1,0,1,1,1,1,1,1,0,1,1,0,1,1,1,1,0,0,0,0,1,0,1,1,1,0,0,1,0,1,0,1,0,1,0,1,1,0,1,1,1,1,0,0,1,0,0,0,1,1,0,0,0,1,0,0,0,1,0],[0,0,0,0,1,1,0,1,1,1,0,0,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,1,0,0,1,0,1,1,1,0,1,0,0,1,0,0,1,0,1,0],[1,1,0,0,1,1,1,1,0,1,0,0,1,1,1,0,1,0,0,1,1,1,1,0,1,0,1,0,1,0,1,1,0,0,0,1,1,1,0,0,0,0,1,0,1,1,1,1,1,0,1,0,0,0,1,1,1,1,0,1,0],[0,0,0,0,0,0,0,1,0,0,1,0,1,1,0,1,0,0,1,0,0,1,1,0,0,0,0,1,0,1,0,1,1,0,0,1,1,1,0,1,0,0,0,0,1,0,1,1,1,1,0,0,1,0,0,0,1,0,1,0,0],[0,0,0,1,0,1,1,1,1,1,0,1,1,1,0,0,0,0,1,0,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,1,0,0,1,0,0,0,0,0,1,0,0,1,1,0,0,0,0,1,0,0,0,1,0,1],[0,0,1,0,1,0,0,1,1,0,1,0,1,1,1,0,1,1,0,1,0,1,1,0,1,1,1,0,1,1,0,0,0,0,1,1,1,0,1,0,1,0,0,1,1,1,0,1,0,0,1,1,0,1,0,0,1,1,0,0,1],[1,0,1,0,1,1,1,1,1,1,0,1,0,1,1,0,0,1,0,0,0,1,1,0,0,1,1,1,1,0,1,1,0,1,1,0,0,0,1,1,1,0,0,1,0,1,1,0,0,0,1,1,1,1,1,1,0,1,0,0,1],[0,0,1,1,0,1,0,1,0,0,1,0,0,0,0,1,0,0,1,0,0,1,0,1,0,0,1,1,1,0,0,0,0,1,0,1,0,0,0,0,1,0,1,0,0,1,0,1,0,0,0,1,0,0,1,1,1,1,0,0,1],[1,1,1,0,1,1,1,1,1,1,0,0,0,0,1,1,1,0,0,1,0,1,0,1,0,1,1,1,1,1,1,1,1,1,1,0,0,0,1,0,0,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,0,0,0,1,1,1,1,1,0,0,1,0,1,0,0,1,0,0,1,1,1,0,0,1,0,0,0,1,1,0,0,1,0,0,0,0,1,0,0,0,1,1,0,0,1,0,1,1,0,0,0,1,1,1,0,0],[0,1,1,1,1,0,1,0,1,1,0,0,0,0,0,1,1,0,1,1,0,1,1,0,1,1,0,1,1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,0,0,1,1,1,1,1,1,0,1,0,1,0,0,1,1],[1,0,0,0,1,0,0,0,1,1,0,1,1,1,0,0,1,0,1,0,1,0,1,1,0,1,1,1,1,0,0,0,1,0,1,0,1,0,1,1,0,0,1,1,1,0,0,0,1,1,1,0,1,0,0,0,1,0,0,1,0],[0,1,0,0,1,1,1,1,1,1,1,0,1,1,0,1,0,1,1,0,0,1,0,0,0,1,1,0,1,1,1,1,1,0,0,0,0,0,0,1,1,0,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,0,0,1,1,1,1,0,1,1,0,1,1,0,0,1,1,1,1,0,0,0,0,1,0,0,0,0,1,0,1,0,0,0,1,0,1,1,0,1,1,0,1,1,0,0,0,0,0,1,0,0,1,0,1,1],[1,1,1,0,0,1,1,0,1,1,0,1,1,0,1,1,0,0,0,1,1,0,1,1,1,1,0,0,1,0,1,1,0,0,0,0,0,1,0,1,0,1,0,0,1,1,1,1,0,1,0,0,1,1,0,1,1,0,0,0,0],[1,1,1,0,1,0,0,1,0,1,1,1,1,1,0,0,1,0,0,1,1,0,1,1,1,0,1,0,0,0,0,1,1,0,1,1,1,1,1,1,0,1,0,0,1,1,1,0,0,1,0,1,1,1,1,1,1,0,1,1,1],[0,1,0,1,1,1,1,1,1,0,0,1,0,0,0,0,1,0,1,1,1,1,1,1,1,1,1,0,1,0,1,1,0,0,0,0,1,1,0,1,0,0,0,0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,1,1,1],[1,0,0,0,1,0,0,1,1,0,0,1,1,0,0,0,0,0,0,1,1,1,1,0,0,1,0,1,0,1,1,1,1,0,1,0,1,0,1,1,0,1,0,0,1,0,0,1,0,0,1,0,1,0,1,1,1,1,0,0,1],[1,1,0,0,0,0,1,1,0,0,1,0,0,0,0,1,1,0,1,1,0,1,1,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,1,0,1,1,1,1,1,1,0,1,1,0,1,0,0,0,0,0,0,1,0,0,0],[0,1,1,1,0,0,0,1,1,0,0,1,1,1,1,0,0,0,0,0,1,0,0,0,1,1,1,0,1,1,1,0,1,0,0,1,0,0,0,0,1,1,1,0,0,1,0,0,1,0,0,0,0,1,0,1,0,0,0,0,1],[1,1,1,0,1,1,1,1,1,1,1,1,1,0,0,1,0,1,1,1,1,1,1,0,0,1,0,0,1,0,0,0,1,1,0,1,0,0,1,0,0,0,0,1,1,1,0,0,0,0,1,0,0,0,0,1,0,0,1,0,0],[0,0,0,0,1,1,0,1,0,0,0,0,0,0,1,1,0,0,1,1,0,1,0,0,1,1,0,1,0,0,1,1,0,0,1,1,1,1,0,0,1,0,0,1,1,0,1,0,1,1,0,0,1,0,0,1,0,0,1,0,1],[1,0,1,1,0,0,1,0,0,1,0,1,1,0,0,0,0,0,0,1,0,0,0,0,0,1,1,1,1,0,1,1,0,0,1,1,1,1,1,1,0,1,0,0,0,0,1,1,0,1,1,1,1,0,1,1,1,0,0,1,1],[0,1,1,1,0,1,0,1,1,1,1,0,1,1,1,1,0,1,1,1,1,1,1,0,0,0,0,1,1,0,0,0,0,1,0,0,1,0,1,1,1,1,0,1,0,0,0,0,1,0,1,1,0,0,1,0,1,0,0,0,0],[0,0,1,0,0,1,1,1,1,0,1,0,0,0,1,0,0,0,1,1,0,1,0,0,0,0,1,0,1,0,0,0,0,1,1,0,0,0,0,0,1,0,0,1,0,0,1,0,0,0,1,0,0,0,0,1,1,1,0,1,0],[0,0,0,0,1,0,0,1,1,0,1,0,1,1,0,1,0,0,0,1,1,1,0,1,0,1,1,1,1,0,1,0,0,0,0,1,0,1,0,1,0,0,1,0,0,1,0,1,0,0,0,0,0,1,1,1,0,1,1,1,0],[1,1,0,0,0,0,1,0,0,0,0,0,1,0,0,1,1,1,0,0,0,1,0,1,1,0,1,0,0,1,1,0,1,0,1,1,0,0,1,0,0,0,1,1,1,1,1,0,0,1,0,0,1,1,0,0,0,1,0,1,0],[0,1,0,0,0,1,0,1,1,1,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,1,1,1,1,0,0,0,0,1,0,0,0,1,1,1,0,0,0,1,0,0,1,1,1,1,0,1,1,1,1,0,1,1,1,0,1],[1,1,1,0,0,1,1,0,0,0,0,0,1,1,1,1,0,0,1,1,1,1,1,1,1,0,0,0,0,0,0,1,1,0,0,1,1,1,0,1,0,0,1,1,0,0,0,0,1,1,0,1,0,1,1,1,1,1,0,0,1],[1,1,1,0,0,1,0,0,0,0,1,0,1,1,1,1,0,1,1,0,0,1,0,1,0,0,1,0,1,0,0,1,0,1,0,1,1,0,1,1,1,1,0,0,1,1,0,1,1,1,1,0,0,0,0,0,1,1,1,0,1],[0,0,1,1,1,1,1,1,0,0,1,0,0,0,0,0,0,0,1,1,1,1,0,0,1,0,0,0,1,1,1,0,1,0,1,1,0,0,1,0,1,1,1,1,0,1,1,0,0,1,0,0,0,0,0,0,0,1,0,0,0],[1,1,1,0,1,0,0,1,1,0,1,0,0,0,1,1,1,0,0,1,0,1,0,0,0,0,1,0,1,0,1,1,1,0,0,1,0,1,0,0,1,0,1,1,1,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0],[1,1,1,1,0,0,1,0,0,1,1,1,1,0,0,0,0,0,0,1,0,1,0,0,0,1,0,1,1,1,1,1,1,0,0,1,0,0,1,0,0,1,0,0,1,1,0,1,0,1,0,0,1,1,1,1,1,0,1,0,0],[0,0,0,0,0,0,0,0,1,0,1,0,0,1,0,0,1,0,1,1,1,1,0,1,1,0,0,0,1,0,0,0,1,1,0,1,0,1,0,1,0,0,0,1,0,0,1,0,1,0,0,0,1,0,0,0,1,0,1,1,1],[1,1,1,1,1,1,1,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,1,0,1,1,0,1,0,1,0,1,1,0,0,1,1,1,1,0,1,0,0,0,0,1,1,1,0,0,0,1,0,1,0,1,1,0,0,1],[1,0,0,0,0,0,1,0,1,0,0,1,1,1,1,0,0,0,1,0,1,0,1,1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1,1,1,0,0,1,0,1,0,0,1,0,1,0,1,0,0,0,1,0,0,1,0],[1,0,1,1,1,0,1,0,0,1,0,0,0,1,0,1,0,1,1,0,1,1,1,1,0,0,0,0,1,1,1,1,1,0,0,0,0,1,0,0,1,0,1,1,0,0,1,0,0,1,0,0,1,1,1,1,1,1,0,0,0],[1,0,1,1,1,0,1,0,1,1,0,1,1,0,1,0,1,1,0,1,1,1,0,0,1,1,0,1,1,0,1,0,0,1,0,1,1,0,0,0,1,1,1,1,0,0,0,0,1,0,0,0,1,0,1,1,1,1,0,0,1],[1,0,1,1,1,0,1,0,1,1,0,1,1,1,1,1,0,0,0,1,1,1,0,1,1,0,0,0,1,1,0,0,0,1,0,0,0,1,0,1,0,0,0,0,1,1,0,0,0,1,0,0,0,1,0,0,1,0,0,1,0],[1,0,0,0,0,0,1,0,1,1,1,0,1,1,0,0,0,0,0,1,1,0,1,0,0,0,1,1,1,1,0,0,1,0,1,1,1,0,0,0,1,1,0,1,0,0,1,1,1,1,0,1,0,1,0,1,0,0,1,0,0],[1,1,1,1,1,1,1,0,0,0,1,1,0,1,0,0,0,0,1,1,1,0,1,1,0,1,0,1,1,0,0,1,1,1,1,1,1,0,0,0,0,0,0,1,0,0,1,0,1,0,0,0,0,1,1,1,0,0,1,1,1]], N = M.length, TAU = Math.PI * 2;
+// seeded random so the tree looks the same every load
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// The QR lies in the horizontal x-z plane: every dark module is a column of branches at different heights
+// inside the cone, so from the side it is a tree and straight from above the columns line up into the code.
+const APEX = -60, BOTTOM = 40, HT = BOTTOM - APEX, TIER = HT / 3.98, K = 47 / HT;
+const radius = y => { const h = y - APEX; return h <= 0 ? 0 : K * h * (0.8 + 0.2 * ((h / TIER) % 1)); };
+const Q = N / 2 + 4; // half-size of QR + quiet zone, seen from above: no dark decoration inside
+const dark = (r, c) => r >= 0 && r < N && c >= 0 && c < N && M[r][c];
+function height(rho) { // a y inside the cone at horizontal distance rho, biased toward the surface
+  const y0 = APEX + rho / K;
+  for (let i = 0; i < 30; i++) { const y = y0 + (BOTTOM - y0) * rnd() ** 2; if (radius(y) >= rho) return y; }
+  return BOTTOM;
+}
+
+const pts = []; // {x,y,z,r,col,glow,hide}
+const GREENS = ["#14532D", "#166534", "#0F3D24", "#1B5E35"], PALE = ["#FFF4D6", "#F7D98B", "#F6C9D2"];
+for (let r = -4; r < N + 4; r++) for (let c = -4; c < N + 4; c++) {
+  const x = c - N / 2 + .5, z = r - N / 2 + .5, rho = Math.hypot(x, z) + .5;
+  if (dark(r, c)) for (let k = 0; k < 2; k++) pts.push({ x, y: height(rho), z, r: .5, col: rnd() < .06 ? "#A82424" : GREENS[(rnd() * 4) | 0] });
+  else if (rho < 46 && rnd() < .12) pts.push({ x, y: height(rho), z, r: .3 + rnd() * .1, col: PALE[(rnd() * 3) | 0], glow: 1 });
+}
+function onCone(y, f) { const a = rnd() * TAU, R = radius(y) * f; return [Math.cos(a) * R, Math.sin(a) * R]; }
+const outside = p => Math.max(Math.abs(p.x), Math.abs(p.z)) > Q + p.r;
+function add(n, make) { for (let i = 0; i < n; i++) { const p = make(i); if (p && (p.hide || outside(p))) pts.push(p); } }
+const LOW = APEX + Q / K; // below this the cone reaches past the quiet zone
+add(900, () => { const y = LOW + rnd() * (BOTTOM - LOW), [x, z] = onCone(y, .6 + .4 * rnd()); return { x, y, z, r: .45, col: GREENS[(rnd() * 4) | 0] }; });
+const ORN = ["#E8A92B", "#D9382E", "#F2C14E", "#E9A0B0", "#FFF4D6", "#D9382E"];
+add(80, () => { const y = LOW + rnd() * (BOTTOM - LOW), [x, z] = onCone(y, 1); return { x, y, z, r: .75 + rnd() * .5, col: ORN[(rnd() * ORN.length) | 0], glow: 1 }; });
+const BAUB = ["#C62828", "#E8A92B", "#D98BA4", "#C9CED6", "#B71C1C", "#F2C14E", "#2E6FB0"];
+// baubles cover the code from above, so like the trunk they fade out in the top view
+add(35, () => { const y = APEX + 8 + (HT - 10) * Math.sqrt(rnd()), [x, z] = onCone(y, 1.05); return { x, y, z, r: 1.3 + rnd() * .7, col: BAUB[(rnd() * BAUB.length) | 0], hide: 1, bauble: 1 }; });
+for (let i = 0; i < 900; i++) { // gold garland: bright outside the code, pale and only on light modules inside it
+  const t = i / 900, y = APEX + 4 + t * (HT - 4), a = t * TAU * 7, R = radius(y) * 1.02;
+  const p = { x: Math.cos(a) * R, y, z: Math.sin(a) * R, r: .3, col: "#E8B53A", glow: 1 };
+  if (outside(p)) { pts.push(p); continue; }
+  const c = Math.floor(p.x + N / 2), r = Math.floor(p.z + N / 2);
+  if (!dark(r, c)) pts.push({ ...p, x: c - N / 2 + .5, z: r - N / 2 + .5, col: "#F7D98B" });
+}
+// candy canes and bows hang among the baubles; like them they fade out in the top view
+add(6, () => { const y = APEX + 12 + (HT - 16) * Math.sqrt(rnd()), [x, z] = onCone(y, 1.06); return { x, y, z, r: 1.7, col: "#fff", hide: 1, kind: "cane" }; });
+add(5, () => { const y = APEX + 10 + (HT - 14) * Math.sqrt(rnd()), [x, z] = onCone(y, 1.06); return { x, y, z, r: 1.4, col: "#C62828", hide: 1, kind: "bow" }; });
+// snow resting on the edge of each tier of branches
+for (let k = 0; k < 4; k++) add(45, () => { const y = APEX + (k + 1) * TIER - .6 - rnd() * 1.5; if (y > BOTTOM) return; const [x, z] = onCone(y, .97 + .05 * rnd()); return { x, y, z, r: .35 + rnd() * .15, col: "#FFFFFF", hide: 1 }; });
+const GIFT = [["#C62828", "#F2C14E"], ["#2E6FB0", "#FFFFFF"], ["#F2C14E", "#C62828"], ["#1B5E35", "#F2C14E"], ["#D98BA4", "#FFFFFF"], ["#FFFFFF", "#C62828"], ["#7E57C2", "#F2C14E"]];
+GIFT.push(["#C9CED6", "#C62828"]);
+// gifts sit on the ground in a ring just outside the skirt so the branches don't cover them
+add(8, i => { const a = i * TAU / 8 + rnd() * .4, R = 30 + rnd() * 10, r = 2.6 + rnd() * 1.6; return { x: Math.cos(a) * R, y: BOTTOM + 9 - r, z: Math.sin(a) * R, r, w: .85 + rnd() * .45, col: GIFT[i][0], rib: GIFT[i][1], hide: 1, kind: "gift" }; });
+add(500, () => { const a = rnd() * TAU, R = 5 * Math.sqrt(rnd()), y = BOTTOM + rnd() * 9; return { x: Math.cos(a) * R, y, z: Math.sin(a) * R, r: .55, col: rnd() < .5 ? "#7A4B2A" : "#8E5A34", hide: 1 }; });
+
+for (const p of pts) if (p.glow) p.tw = rnd() * TAU; // phase for twinkling lights
+const sprites = {};
+function glowSprite(col) {
+  if (sprites[col]) return sprites[col];
+  const s = document.createElement("canvas"); s.width = s.height = 64; const g = s.getContext("2d");
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, col + "AA"); gr.addColorStop(1, col + "00"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return sprites[col] = s;
+}
+const snow = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, v: .0004 + Math.random() * .0008 }));
+
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let W, H, dpr;
+function resize() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+addEventListener("resize", resize); resize();
+
+const TOP = -Math.PI / 2; // pitch looking straight down on the treetop
+const treeView = () => ({ cy: (APEX + BOTTOM + 9) / 2 - 3, scale: Math.min(W, H * 0.8) / (HT + 9) * (W < H ? 0.95 : 0.8) });
+const topView = () => ({ cy: 0, scale: Math.min(W, H) * 0.86 / (N + 8) });
+let yaw = 0.9, pitch = -0.25, view = treeView(), locked = false, anim = null, idleAt = 0;
+
+function goTo(toYaw, toPitch, toView, done) {
+  const from = { yaw, pitch, cy: view.cy, scale: view.scale }, t0 = performance.now(), dur = 1100;
+  anim = now => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    yaw = from.yaw + (toYaw - from.yaw) * e; pitch = from.pitch + (toPitch - from.pitch) * e;
+    view = { cy: from.cy + (toView.cy - from.cy) * e, scale: from.scale + (toView.scale - from.scale) * e };
+    if (k === 1) { anim = null; done && done(); }
+  };
+}
+const btn = document.getElementById("btn");
+function showTop(keepZoom) {
+  locked = true; document.body.classList.add("qr"); btn.textContent = "Xem cây";
+  goTo(Math.round(yaw / (TAU / 4)) * (TAU / 4), TOP, keepZoom ? { cy: 0, scale: Math.max(view.scale, topView().scale * .7) } : topView());
+}
+function release() { locked = false; document.body.classList.remove("qr"); btn.textContent = "Nhìn từ trên xuống"; }
+btn.onclick = () => locked ? (release(), goTo(yaw + 0.9, -0.25, treeView())) : showTop(false);
+
+// pointer: drag rotates (down = look from above), two fingers pinch-zoom
+const ptrs = new Map(); let pinch0 = 0;
+cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); anim = null; if (locked) release(); });
+cv.addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const [px, py] = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 1) { yaw += (e.clientX - px) * 0.008; pitch = Math.max(TOP, Math.min(0.6, pitch - (e.clientY - py) * 0.008)); }
+  else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch0) zoom(dist / pinch0); pinch0 = dist;
+  }
+});
+function up(e) {
+  ptrs.delete(e.pointerId); pinch0 = 0; idleAt = performance.now();
+  if (!ptrs.size && pitch - TOP < 0.2) showTop(true); // let go near the top: snap so it scans
+}
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+function zoom(f) { const lim = topView().scale; view.scale = Math.max(lim * .25, Math.min(lim * 3, view.scale * f)); }
+cv.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0012)); }, { passive: false });
+
+function deco(p, X, Y, rad) {
+  ctx.lineCap = "round";
+  if (p.kind === "cane") {
+    const lw = rad * .32; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(X, Y + rad); ctx.lineTo(X, Y - rad * .3); ctx.arc(X + rad * .35, Y - rad * .3, rad * .35, Math.PI, 0);
+    ctx.strokeStyle = "#FFFFFF"; ctx.stroke(); ctx.setLineDash([lw * .8, lw * .8]); ctx.strokeStyle = "#D32F2F"; ctx.stroke(); ctx.setLineDash([]);
+  } else if (p.kind === "bow") {
+    ctx.fillStyle = p.col; ctx.beginPath();
+    ctx.moveTo(X, Y); ctx.lineTo(X - rad, Y - rad * .6); ctx.lineTo(X - rad, Y + rad * .6); ctx.closePath();
+    ctx.moveTo(X, Y); ctx.lineTo(X + rad, Y - rad * .6); ctx.lineTo(X + rad, Y + rad * .6); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = p.col; ctx.lineWidth = rad * .25; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X - rad * .45, Y + rad * 1.1); ctx.moveTo(X, Y); ctx.lineTo(X + rad * .45, Y + rad * 1.1); ctx.stroke();
+    ctx.fillStyle = "#8E1B1B"; ctx.beginPath(); ctx.arc(X, Y, rad * .25, 0, TAU); ctx.fill();
+  } else if (p.kind === "gift") { // box in fake 3D: front, lit top, shaded side, ribbon across all three, bow on top
+    const w = rad * p.w, d = rad * .5, rb = rad * .14, t = Y - rad, cx = X + d / 2, cy = t - d / 2;
+    const poly = (...q) => { ctx.beginPath(); ctx.moveTo(q[0], q[1]); for (let k = 2; k < q.length; k += 2) ctx.lineTo(q[k], q[k + 1]); ctx.closePath(); ctx.fill(); };
+    const side = [X + w, t, X + w + d, t - d, X + w + d, Y + rad - d, X + w, Y + rad], top = [X - w, t, X - w + d, t - d, X + w + d, t - d, X + w, t];
+    ctx.fillStyle = p.col; ctx.fillRect(X - w, t, w * 2, rad * 2); poly(...side); poly(...top);
+    ctx.save(); const a0 = ctx.globalAlpha;
+    ctx.globalAlpha = a0 * .28; ctx.fillStyle = "#000"; poly(...side);
+    ctx.globalAlpha = a0 * .3; ctx.fillStyle = "#fff"; poly(...top);
+    ctx.globalAlpha = a0; ctx.fillStyle = p.rib;
+    ctx.fillRect(X - rb, t, rb * 2, rad * 2); // front vertical
+    poly(X - rb, t, X - rb + d, t - d, X + rb + d, t - d, X + rb, t); // top, front to back
+    poly(X - w + d / 2 - rb * .7, cy, X + w + d / 2 - rb * .7, cy, X + w + d / 2 + rb * .7, cy - rb * 1.2, X - w + d / 2 + rb * .7, cy - rb * 1.2); // top, left to right
+    poly(X + w + d / 2 - rb * .7, cy + rb * .6, X + w + d / 2 + rb * .7, cy - rb * .6, X + w + d / 2 + rb * .7, Y + rad - d / 2 - rb * .6, X + w + d / 2 - rb * .7, Y + rad - d / 2 + rb * .6); // side
+    ctx.globalAlpha = a0 * .2; ctx.fillStyle = "#000"; poly(X + w + d / 2 - rb * .7, cy + rb * .6, X + w + d / 2 + rb * .7, cy - rb * .6, X + w + d / 2 + rb * .7, Y + rad - d / 2 - rb * .6, X + w + d / 2 - rb * .7, Y + rad - d / 2 + rb * .6);
+    ctx.globalAlpha = a0; ctx.fillStyle = p.rib; ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = Math.max(.5, rad * .06);
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + s * rad * .38, cy - rad * .22, rad * .42, rad * .24, s * -.5, 0, TAU); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(cx, cy - rad * .08, rad * .16, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+}
+function star(x, y, R, a) {
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#F2B33D"; ctx.shadowColor = "#F2C14E"; ctx.shadowBlur = R;
+  ctx.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? R * .42 : R, t = i * Math.PI / 5; ctx.lineTo(x + rr * Math.sin(t), y - rr * Math.cos(t)); }
+  ctx.fill(); ctx.restore();
+}
+
+const proj = new Array(pts.length);
+function frame(now) {
+  if (anim) anim(now);
+  else if (!locked && !ptrs.size && now - idleAt > 1500) yaw += 0.006;
+  const off = Math.min(1, (pitch - TOP) / 0.5); // 0 = straight from above (flat QR), 1 = full 3D
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), F = 220;
+  const ox = W / 2, oy = H / 2 - 10;
+
+  const bg = ctx.createRadialGradient(ox, oy, 0, ox, oy, Math.max(W, H) * .75);
+  bg.addColorStop(0, "#FDF9F0"); bg.addColorStop(1, "#E8EEDF"); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#D5DFE6";
+  for (const f of snow) { f.y += f.v; if (f.y > 1) f.y = 0; ctx.beginPath(); ctx.arc(f.x * W + Math.sin(now / 1500 + f.r) * 8, f.y * H, f.r, 0, TAU); ctx.fill(); }
+
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], x1 = p.x * cy + p.z * sy, z1 = -p.x * sy + p.z * cy;
+    const y2 = p.y * cp - z1 * sp, z2 = p.y * sp + z1 * cp, s = 1 + (F / (F - z2) - 1) * off;
+    proj[i] = [ox + x1 * s * view.scale, oy + (y2 * s - view.cy) * view.scale, z2, s, p];
+  }
+  proj.sort((a, b) => a[2] - b[2]);
+  for (const [X, Y, z, s, p] of proj) {
+    const rad = p.r * s * view.scale;
+    if (X < -40 || X > W + 40 || Y < -40 || Y > H + 40) continue;
+    const a = (1 - 0.5 * off * (1 - (z + 80) / 160)) * (p.hide ? off : 1);
+    if (a < .02) continue;
+    const tw = p.tw === undefined ? 1 : .5 + .5 * Math.sin(now / 380 + p.tw);
+    if (p.glow && off > .02) { const g = rad * 4; ctx.globalAlpha = a * off * tw; ctx.drawImage(glowSprite(p.col), X - g, Y - g, g * 2, g * 2); }
+    ctx.globalAlpha = a * (.65 + .35 * tw);
+    if (p.kind) { deco(p, X, Y, rad); continue; }
+    ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(X, Y, rad, 0, TAU); ctx.fill();
+    if (p.bauble) {
+      ctx.fillStyle = "#D4A93A"; ctx.fillRect(X - rad * .25, Y - rad * 1.2, rad * .5, rad * .3);
+      ctx.globalAlpha = a * .3; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(X, Y, rad, 0, TAU); ctx.arc(X - rad * .15, Y - rad * .15, rad * .78, 0, TAU); ctx.fill("evenodd");
+      ctx.globalAlpha = a * .75; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(X - rad * .38, Y - rad * .38, rad * .28, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  const ay = APEX - 1, ty = ay * cp, tz = ay * sp, ts = 1 + (F / (F - tz) - 1) * off;
+  if (off > .02) star(ox, oy + (ty * ts - view.cy) * view.scale, 4 * view.scale, off);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
