@@ -2,6 +2,8 @@
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Holiday Photobooth</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@72,700,100&display=swap">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -9,7 +11,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#2b1d22;bac
 .scr{display:none;min-height:100vh;min-height:100dvh;padding:16px 16px 28px;flex-direction:column;align-items:center;gap:14px}
 .scr.on{display:flex}
 .back{align-self:flex-start;color:#14532D;text-decoration:none;font-size:14px;background:#FBF6EC;padding:8px 14px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-h1{font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:clamp(30px,8vw,48px);margin:6px 0 0;color:#B3263A;text-align:center}
+h1{font-family:Fraunces,Georgia,serif;font-weight:700;letter-spacing:-.01em;font-size:clamp(30px,8vw,48px);margin:6px 0 0;color:#B3263A;text-align:center}
 .sub{margin:0;color:#6b5560;font-size:14px;text-align:center}
 .px{font:700 18px/1 ui-monospace,Consolas,monospace;letter-spacing:.06em;background:#C3C3C3;color:#111;border:3px solid #111;padding:12px 22px;box-shadow:inset -3px -3px 0 #8a8a8a,inset 3px 3px 0 #fff;cursor:pointer;min-height:44px}
 .px:active{box-shadow:inset 3px 3px 0 #8a8a8a,inset -3px -3px 0 #fff}
@@ -32,7 +34,7 @@ h1{font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:clamp(3
 #err{color:#B3263A;max-width:420px;text-align:center;margin:0}
 .stage{position:relative;width:min(100%,640px)}
 #view{width:100%;display:block;border:4px solid #111;background:#222}
-#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 clamp(90px,24vw,170px)/1 Georgia,serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.45);pointer-events:none}
+#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 clamp(90px,24vw,170px)/1 Fraunces,Georgia,serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.45);pointer-events:none}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 .thumbs{display:flex;gap:8px}
 .thumbs canvas{width:64px;height:48px;border:2px solid #111;background:#fff}
@@ -248,11 +250,15 @@ function filt(src,m){
     }
     for(let i=0;i<w*h;i++){const v=g[i]?250:34;d[i*4]=d[i*4+1]=d[i*4+2]=v;}
   }else if(FILM[m]){
-    // Film look: saturation, contrast, split toning (shadow/highlight tint), then grain and vignette.
-    const F={sat:1,con:1,bri:0,sh:[0,0,0],hi:[0,0,0],grain:0,vig:0,...FILM[m]},r=rng(9),cx=w/2,cy=h/2,R=cx*cx+cy*cy;
+    // Film look: saturation, contrast, split toning (shadow/highlight tint; equal sh+hi = colour temperature),
+    // warm highlight glow, then grain and vignette. ca = red/blue fringing in px, like a cheap CCD lens.
+    const F={sat:1,con:1,bri:0,sh:[0,0,0],hi:[0,0,0],grain:0,vig:0,ca:0,bloom:0,...FILM[m]},r=rng(9),cx=w/2,cy=h/2,R=cx*cx+cy*cy;
+    if(F.ca){const s=d.slice(),a=F.ca;for(let p=0;p<w*h;p++){const x=p%w;d[p*4]=s[(p+(x+a<w?a:0))*4];d[p*4+2]=s[(p-(x>=a?a:0))*4+2];}}
     for(let p=0,i=0;i<d.length;i+=4,p++){
       const y=.299*d[i]+.587*d[i+1]+.114*d[i+2],t=y/255,n=(r()-.5)*F.grain,x=p%w,z=p/w|0,v=1-F.vig*((x-cx)**2+(z-cy)**2)/R;
-      for(let k=0;k<3;k++){const q=F.mono?y:y+(d[i+k]-y)*F.sat;d[i+k]=((q-128)*F.con+128+F.bri+F.sh[k]*(1-t)+F.hi[k]*t+n)*v;}
+      // shortcut: glow is a per-pixel highlight lift, not a real blurred bloom; blur it if it looks flat.
+      const b=F.bloom*Math.max(0,y-180),G=[b,b*.8,b*.55];
+      for(let k=0;k<3;k++){const q=F.mono?y:y+(d[i+k]-y)*F.sat;d[i+k]=((q-128)*F.con+128+F.bri+F.sh[k]*(1-t)+F.hi[k]*t+G[k]+n)*v;}
     }
   }else for(let i=0;i<d.length;i+=4){
     const y=.299*d[i]+.587*d[i+1]+.114*d[i+2];
@@ -270,7 +276,13 @@ const FILM={
   eterna:{sat:.65,con:.85,bri:-4,sh:[0,8,12],hi:[6,2,-4],vig:.25},
   acros:{mono:1,con:1.22,grain:18,vig:.25},
   vintage:{sat:.35,con:.95,sh:[20,8,-10],hi:[24,14,-6],grain:8,vig:.35},
-  summer:{sat:1.2,con:1.05,bri:12,hi:[12,6,-8]}
+  summer:{sat:1.2,con:1.05,bri:12,hi:[12,6,-8]},
+  // CCD Cool/Flash/Night: values from ganjmeng/dazz-retro-camera presets (MIT), mapped to this filter's scale.
+  ccdcool:{sat:.85,con:1.15,bri:10,sh:[-8,-3,8],hi:[-8,-3,8],grain:16,vig:.4,ca:3,bloom:.3},
+  ccdflash:{sat:1.1,con:1.2,bri:20,sh:[4,0,-4],hi:[4,0,-4],grain:12,vig:.3,ca:2,bloom:.5},
+  ccdnight:{sat:1.2,con:1.3,bri:20,sh:[-4,0,4],hi:[-4,0,4],grain:32,vig:.55,ca:4,bloom:.6},
+  dispo:{sat:1.1,con:1.1,bri:8,sh:[0,6,-4],hi:[10,4,-8],grain:14,vig:.45,ca:4,bloom:.3},
+  gold:{sat:.95,con:1.05,bri:6,sh:[6,2,-8],hi:[16,8,-12],grain:10,vig:.2}
 };
 // [id, name, CSS filter that roughly matches it for the live camera preview]
 const LOOKS=[
@@ -279,7 +291,12 @@ const LOOKS=[
   ['chrome','Classic Chrome','saturate(.7) contrast(1.12) sepia(.08)'],['velvia','Velvia','saturate(1.45) contrast(1.15)'],
   ['astia','Astia','saturate(1.05) contrast(.92) brightness(1.03)'],['cneg','Classic Neg','saturate(.85) contrast(1.15) sepia(.15) hue-rotate(-5deg)'],
   ['eterna','Eterna','saturate(.65) contrast(.85) brightness(.98)'],['acros','Acros','grayscale(1) contrast(1.22)'],
-  ['vintage','Vintage','sepia(.6) contrast(.95)'],['summer','Summer','saturate(1.2) brightness(1.08) sepia(.12)']
+  ['vintage','Vintage','sepia(.6) contrast(.95)'],['summer','Summer','saturate(1.2) brightness(1.08) sepia(.12)'],
+  ['ccdcool','CCD Cool','saturate(.85) contrast(1.15) brightness(1.04) hue-rotate(-6deg)'],
+  ['ccdflash','CCD Flash','saturate(1.1) contrast(1.2) brightness(1.08) sepia(.08)'],
+  ['ccdnight','CCD Night','saturate(1.2) contrast(1.3) brightness(1.08)'],
+  ['dispo','Máy dùng 1 lần','saturate(1.1) contrast(1.1) brightness(1.03) sepia(.1)'],
+  ['gold','Gold 200','saturate(.95) contrast(1.05) sepia(.25) brightness(1.03)']
 ];
 ['filters','livef'].forEach(id=>LOOKS.forEach(([m,name])=>{
   const b=document.createElement('button');b.className='chip';b.dataset.m=m;b.setAttribute('aria-pressed',m==='orig');
@@ -307,9 +324,11 @@ const date=new Date().toLocaleDateString('vi-VN');
 function snowDots(c,n,seed,a){const r=rng(seed);c.fillStyle=`rgba(255,255,255,${a})`;for(let i=0;i<n;i++){c.beginPath();c.arc(r()*W,r()*H,1.5+r()*2.5,0,7);c.fill();}}
 const MONO='ui-monospace,Consolas,"Courier New",monospace';
 function text(c,col,dcol,y,mono){
-  c.textAlign='center';c.fillStyle=col;c.font=mono?`700 44px ${MONO}`:'italic 52px Georgia,serif';c.fillText($('cap').value,W/2,y);
-  c.fillStyle=dcol;c.font=mono?`700 22px ${MONO}`:'24px Georgia,serif';c.fillText(date,W/2,y+46);
+  c.textAlign='center';c.fillStyle=col;c.font=mono?`700 44px ${MONO}`:'700 50px Fraunces,Georgia,serif';c.fillText($('cap').value,W/2,y);
+  c.fillStyle=dcol;c.font=mono?`700 22px ${MONO}`:'700 24px Fraunces,Georgia,serif';c.fillText(date,W/2,y+46);
 }
+// Canvas won't wait for the web font, so redraw once it arrives.
+document.fonts?.load('700 50px Fraunces').then(()=>{if(shots.length===4)render();});
 // Zigzag-edged paper strip, like a torn thermal receipt.
 function paper(c,x0,x1,y0,y1,z){
   c.beginPath();c.moveTo(x0,y0+z);
