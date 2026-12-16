@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Holiday Photobooth</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@72,700,100&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#2b1d22;background:repeating-linear-gradient(90deg,#FBE4E8 0 64px,#FDF1F3 64px 128px);min-height:100vh;min-height:100dvh}
+.scr{display:none;min-height:100vh;min-height:100dvh;padding:16px 16px 28px;flex-direction:column;align-items:center;gap:14px}
+.scr.on{display:flex}
+.back{align-self:flex-start;color:#14532D;text-decoration:none;font-size:14px;background:#FBF6EC;padding:8px 14px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h1{font-family:Fraunces,Georgia,serif;font-weight:700;letter-spacing:-.01em;font-size:clamp(30px,8vw,48px);margin:6px 0 0;color:#B3263A;text-align:center}
+.sub{margin:0;color:#6b5560;font-size:14px;text-align:center}
+.px{font:700 18px/1 ui-monospace,Consolas,monospace;letter-spacing:.06em;background:#C3C3C3;color:#111;border:3px solid #111;padding:12px 22px;box-shadow:inset -3px -3px 0 #8a8a8a,inset 3px 3px 0 #fff;cursor:pointer;min-height:44px}
+.px:active{box-shadow:inset 3px 3px 0 #8a8a8a,inset -3px -3px 0 #fff}
+.px:disabled{opacity:.45;cursor:default}
+.px.sm{font-size:14px;padding:9px 14px}
+.px.go{background:#F7A8C4}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{border:2px solid #111;background:#fff;color:#111;padding:8px 14px;border-radius:999px;font-size:14px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:#111;color:#fff}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;max-width:100%;padding-bottom:4px}
+.chips.scroll .chip{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:12px;padding:6px 8px}
+.chip canvas{width:64px;height:48px;border-radius:6px;display:block}
+.chip canvas:not([data-on]){display:none}
+#strip.grid{height:auto;width:min(100%,620px)}
+.lbl{font-size:13px;color:#6b5560;margin:4px 0 -6px}
+#cam{width:min(62vw,250px);height:auto;image-rendering:pixelated}
+.px.big{font-size:26px;padding:16px 48px;letter-spacing:.14em;border-width:4px;box-shadow:inset -4px -4px 0 #d0789a,inset 4px 4px 0 #fde0ea,6px 6px 0 #b9aeb1}
+.corner{position:fixed;width:clamp(56px,14vw,84px);height:auto;pointer-events:none;z-index:0}
+#home>:not(.corner){position:relative;z-index:1}
+#err{color:#B3263A;max-width:420px;text-align:center;margin:0}
+.stage{position:relative;width:min(100%,640px)}
+#view{width:100%;display:block;border:4px solid #111;background:#222}
+#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 clamp(90px,24vw,170px)/1 Fraunces,Georgia,serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.45);pointer-events:none}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.thumbs{display:flex;gap:8px}
+.thumbs canvas{width:64px;height:48px;border:2px solid #111;background:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.edit{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;align-items:flex-start;width:100%;max-width:960px}
+#strip{height:min(78vh,900px);max-width:100%;box-shadow:0 8px 30px rgba(0,0,0,.18);touch-action:none}
+.panel{background:#FFFDFB;border:2px solid #111;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;width:min(100%,360px)}
+.panel h2{font-size:15px;margin:0}
+.stk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stk button{background:#fff;border:2px solid #e3d5da;border-radius:10px;padding:6px;cursor:pointer;min-height:52px;display:flex;align-items:center;justify-content:center}
+.stk button:hover,.stk button:focus-visible{border-color:#111}
+input[type=text]{font:inherit;padding:10px;border:2px solid #111;border-radius:8px;width:100%}
+.hint{font-size:12px;color:#6b5560;margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#flash{transition:none}}
+#qrbox{text-align:center;margin-top:12px}#qrimg{image-rendering:pixelated;background:#fff;border-radius:8px}
+#got{text-align:center}
+</style>
+<!-- qrcode-generator 1.4.4, MIT, Kazuhiko Arase -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+</head>
+<body>
+<section id="home" class="scr on">
+  <canvas class="corner" data-k="pflower" style="left:8px;top:60px" aria-hidden="true"></canvas>
+  <canvas class="corner" data-k="pstar" style="right:8px;top:8px" aria-hidden="true"></canvas>
+  <canvas class="corner" data-k="burst" style="left:8px;bottom:8px" aria-hidden="true"></canvas>
+  <canvas class="corner" data-k="pheart" style="right:8px;bottom:8px" aria-hidden="true"></canvas>
+  <a class="back" href="./">← Cây thông</a>
+  <h1>holiday photobooth</h1>
+  <p class="sub">Chụp 4 tấm, ghép thành dải, trang trí rồi tải về</p>
+  <canvas id="cam" width="196" height="148" aria-hidden="true"></canvas>
+  <p class="lbl">Hẹn giờ mỗi tấm</p>
+  <div class="chips" id="timers">
+    <button class="chip" data-t="3" aria-pressed="true">3 giây</button>
+    <button class="chip" data-t="5" aria-pressed="false">5 giây</button>
+    <button class="chip" data-t="10" aria-pressed="false">10 giây</button>
+  </div>
+  <button class="px go big" id="start">START</button>
+  <p id="err" role="alert"></p>
+</section>
+
+<section id="shoot" class="scr">
+  <div class="stage"><canvas id="view" width="960" height="720"></canvas><div id="count" aria-hidden="true"></div></div>
+  <div class="chips scroll" id="livef" aria-label="Màu ảnh"></div>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="row">
+    <button class="px go" id="go">Chụp 4 tấm</button>
+    <button class="px sm" id="flip">Đổi camera</button>
+    <button class="px sm" id="stop">← Về</button>
+  </div>
+</section>
+
+<section id="edit" class="scr">
+  <div class="edit">
+    <canvas id="strip" width="600" height="1918" aria-label="Dải 4 ảnh đã chụp"></canvas>
+    <div class="panel">
+      <h2>Màu ảnh</h2>
+      <div class="chips scroll" id="filters"></div>
+      <h2>Bố cục</h2>
+      <div class="chips" id="layouts">
+        <button class="chip" data-l="strip" aria-pressed="true">Dải dọc</button>
+        <button class="chip" data-l="grid" aria-pressed="false">Lưới 2×2</button>
+      </div>
+      <h2>Viền</h2>
+      <div class="chips" id="frames">
+        <button class="chip" data-f="pinkpx" aria-pressed="true">Sọc hồng pixel</button>
+        <button class="chip" data-f="receipt" aria-pressed="false">Hoá đơn in nhiệt</button>
+        <button class="chip" data-f="candy" aria-pressed="false">Kẹo gậy</button>
+        <button class="chip" data-f="snow" aria-pressed="false">Tuyết tím</button>
+        <button class="chip" data-f="pastel" aria-pressed="false">Pastel pixel</button>
+        <button class="chip" data-f="noel" aria-pressed="false">Noel xanh</button>
+      </div>
+      <h2>Sticker</h2>
+      <div class="stk" id="stk"></div>
+      <p class="hint">Bấm để thêm, kéo trên ảnh để di chuyển. Chạm chọn một sticker rồi bấm Xoá.</p>
+      <div class="row"><button class="px sm" id="del">Xoá sticker</button></div>
+      <h2><label for="cap">Chữ</label></h2>
+      <input type="text" id="cap" maxlength="28" value="holiday party">
+      <div class="row">
+        <button class="px go" id="dl">Tải ảnh</button>
+        <button class="px sm" id="share" hidden>Chia sẻ</button>
+        <button class="px sm" id="qr">Tải bằng QR</button>
+        <button class="px sm" id="again">Chụp lại</button>
+      </div>
+      <div id="qrbox" hidden><img id="qrimg" alt="Mã QR tải ảnh" width="200" height="200"><p class="hint" id="qrmsg" role="status"></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="got" class="scr">
+  <h1>holiday photobooth</h1>
+  <img id="gotimg" alt="Ảnh photobooth" style="max-width:min(100%,520px);border:2px solid #111;border-radius:10px">
+  <p id="goterr" role="alert"></p>
+  <div class="row"><a class="px go" id="gotdl" download="photobooth.jpg">Lưu ảnh</a><a class="px sm" href="./photobooth.html">Tự chụp</a></div>
+</section>
+
+<div id="flash"></div>
+<div class="sr" aria-live="polite" id="live"></div>
+<video id="vid" playsinline muted autoplay></video>
+
+<script>
+const $=id=>document.getElementById(id);
+const PAL={R:'#E8334A',D:'#9E1B2E',P:'#F7A8C4',Y:'#F5C542',W:'#FFFFFF',G:'#2E8B57',g:'#1F6B42',B:'#7A4A2A',K:'#1a1a1a',S:'#C3C3C3',s:'#8a8a8a',b:'#7FB3F0'};
+const SP={
+  heart:['.RR.RR.','RRRRRRR','RRRRRRR','.RRRRR.','..RRR..','...R...'],
+  star:['...Y...','..YYY..','YYYYYYY','.YYYYY.','.YY.YY.','Y.....Y'],
+  spark:['...W...','...W...','..WWW..','WWWWWWW','..WWW..','...W...','...W...'],
+  snow:['W..W..W','.W.W.W.','..WWW..','WWWWWWW','..WWW..','.W.W.W.','W..W..W'],
+  tree:['...Y...','...G...','..GGG..','.GGGGG.','..GGG..','.GGGGG.','GGGGGGG','...B...'],
+  bow:['RR....RR','RRR..RRR','RRRDDRRR','RRRDDRRR','RRR..RRR','RR.RR.RR','..RR.RR.'],
+  gift:['.Y...Y.','..Y.Y..','PPPYPPP','PPPYPPP','YYYYYYY','PPPYPPP','PPPYPPP'],
+  holly:['GG.....GG','GGG...GGG','.GGGRGGG.','..GRRRG..','...GRG...'],
+  cam:['...KKKK.........','..KSSSSK........','KKKKKKKKKKKKKKKK','KSSSSSSSSSSSSRSK','KSSSSKKKKKKSSSSK','KSSSKWbbbbWKSSSK','KSSKWbbKKbbWKSSK','KSSKWbbKKbbWKSSK','KSSSKWbbbbWKSSSK','KSSSSKKKKKKSSSSK','KSSSSSSSSSSSSSSK','KKKKKKKKKKKKKKKK']
+};
+// Pixel sprite; outline draws a 1-pixel dark edge like an embroidered sticker.
+function spr(c,rows,x,y,p,outline){
+  if(outline){c.fillStyle='#3a2a2a';rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=='.'){c.fillRect(x+(i-1)*p,y+j*p,p*3,p);c.fillRect(x+i*p,y+(j-1)*p,p,p*3);}}));}
+  rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=='.'){c.fillStyle=PAL[ch];c.fillRect(x+i*p,y+j*p,p,p);}}));
+}
+const dim=s=>[s.w,s.h];
+// Embroidered fabric patches (gingham + stitch line) and a halftone burst, drawn as vectors.
+const PATCH={
+  pheart:{shape:'heart',base:'#FAD3E0',stripe:'#E86A92',stitch:'#C2185B'},
+  pflower:{shape:'flower',base:'#FBD9E4',stripe:'#EE7FA6',stitch:'#D81B60'},
+  pstar:{shape:'star',base:'#FFF1B8',stripe:'#F2B705',stitch:'#E06C00'},
+  pblue:{shape:'heart',base:'#E3F0FB',stripe:'#8DB8E0',stitch:'#4A86C5'},
+  burst:{shape:'burst'}
+};
+const patCache={};
+function gingham(c,base,stripe){
+  const key=base+stripe;
+  if(!patCache[key]){const p=document.createElement('canvas');p.width=p.height=14;const g=p.getContext('2d');g.fillStyle=base;g.fillRect(0,0,14,14);g.globalAlpha=.45;g.fillStyle=stripe;g.fillRect(0,0,7,14);g.fillRect(0,0,14,7);patCache[key]=p;}
+  return c.createPattern(patCache[key],'repeat');
+}
+function shape(c,k,x,y,w,h){
+  const cx=x+w/2,cy=y+h/2,R=Math.min(w,h)/2;c.beginPath();
+  if(k==='heart'){c.moveTo(cx,y+h*.95);c.bezierCurveTo(x-w*.05,y+h*.55,x+w*.05,y-h*.05,cx,y+h*.28);c.bezierCurveTo(x+w*1.05,y-h*.05,x+w*1.05,y+h*.55,cx,y+h*.95);c.closePath();return;}
+  const n=k==='flower'?120:k==='star'?10:16;
+  for(let i=0;i<n;i++){
+    const a=i/n*Math.PI*2-Math.PI/2;
+    const r=k==='flower'?R*(.74+.26*Math.cos(5*a+Math.PI/2)):k==='star'?(i%2?R*.5:R):(i%2?R*.32:R*(i%4?.75:1));
+    c[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);
+  }
+  c.closePath();
+}
+function patch(c,k,x,y,w,h){
+  const P=PATCH[k];c.save();
+  if(P.shape==='burst'){
+    shape(c,'burst',x,y,w,h);c.fillStyle='#fff';c.fill();c.lineWidth=3;c.strokeStyle='#111';c.stroke();
+    c.clip();c.fillStyle='#111';const cx=x+w/2,cy=y+h/2,R=w/2;
+    for(let yy=y;yy<y+h;yy+=6)for(let xx=x;xx<x+w;xx+=6){const t=Math.hypot(xx-cx,yy-cy)/R;c.beginPath();c.arc(xx,yy,Math.max(0,2.8*t-.3),0,7);c.fill();}
+    c.restore();return;
+  }
+  c.shadowColor='rgba(80,40,50,.28)';c.shadowBlur=6;c.shadowOffsetY=3;
+  shape(c,P.shape,x,y,w,h);c.lineWidth=7;c.lineJoin='round';c.strokeStyle='#fff';c.stroke();
+  c.shadowColor='transparent';c.fillStyle=gingham(c,P.base,P.stripe);c.fill();
+  shape(c,P.shape,x+w*.08,y+h*.08,w*.84,h*.84);c.setLineDash([5,4]);c.lineWidth=2;c.strokeStyle=P.stitch;c.stroke();
+  c.restore();
+}
+function drawStk(c,s){if(PATCH[s.k])patch(c,s.k,s.x,s.y,s.w,s.h);else spr(c,SP[s.k],s.x,s.y,s.p,true);}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const say=t=>{$('live').textContent=t;};
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0);}
+function pick(box,btn){box.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b===btn));}
+
+{const c=$('cam').getContext('2d');c.fillStyle='#b9aeb1';SP.cam.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=='.')c.fillRect(16+i*11,16+j*11,11,11);}));spr(c,SP.cam,4,4,11);}
+document.querySelectorAll('.corner').forEach(cv=>{cv.width=cv.height=120;patch(cv.getContext('2d'),cv.dataset.k,8,8,104,104);});
+
+// ---------- camera ----------
+const vid=$('vid'),view=$('view');
+let T=3,stream=null,facing='user',shots=[],run=0,raf=0;
+async function openCam(){
+  stopCam();$('err').textContent='';
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:960}},audio:false});}
+  catch(e){
+    $('err').textContent=e.name==='NotAllowedError'
+      ?'Trình duyệt đang chặn camera. Bấm biểu tượng ổ khoá cạnh thanh địa chỉ, cho phép Camera rồi thử lại.'
+      :'Không mở được camera. Hãy thử Chrome hoặc Safari, và mở trang bằng đường link https.';
+    show('home');return false;
+  }
+  vid.srcObject=stream;await vid.play().catch(()=>{});return true;
+}
+function stopCam(){cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}}
+// Center-crop the video to 4:3; mirror the front camera so it looks like a mirror.
+function crop43(c,w,h){
+  const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return false;
+  let sw=vw,sh=vw*3/4;if(sh>vh){sh=vh;sw=vh*4/3;}
+  c.save();if(facing==='user'){c.translate(w,0);c.scale(-1,1);}
+  c.drawImage(vid,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);c.restore();return true;
+}
+function loop(){const c=view.getContext('2d');if(!crop43(c,960,720)){c.fillStyle='#222';c.fillRect(0,0,960,720);}raf=requestAnimationFrame(loop);}
+function thumbs(){
+  const box=$('thumbs');box.innerHTML='';
+  for(let i=0;i<4;i++){const t=document.createElement('canvas');t.width=128;t.height=96;if(shots[i])t.getContext('2d').drawImage(shots[i],0,0,128,96);box.appendChild(t);}
+}
+function busyUI(on){$('go').disabled=on;$('flip').disabled=on;}
+async function startShoot(){show('shoot');shots=[];thumbs();busyUI(false);if(await openCam())loop();}
+async function shootAll(){
+  const my=++run;shots=[];thumbs();busyUI(true);
+  for(let i=0;i<4;i++){
+    say(`Tấm ${i+1} trên 4`);
+    for(let n=T;n>0;n--){$('count').textContent=n;await sleep(1000);if(my!==run)return;}
+    $('count').textContent='';
+    const s=document.createElement('canvas');s.width=1056;s.height=792;crop43(s.getContext('2d'),1056,792);shots.push(s);
+    const f=$('flash');f.style.transition='none';f.style.opacity=1;requestAnimationFrame(()=>{f.style.transition='';f.style.opacity=0;});
+    thumbs();await sleep(700);if(my!==run)return;
+  }
+  stopCam();stickers=[];sel=-1;fcache={};show('edit');filterThumbs();render();say('Đã chụp xong 4 tấm');
+}
+
+// ---------- colour filters ----------
+// "thermal" mimics their printer: 384px-wide greyscale, here dithered so the dots show.
+function filt(src,m){
+  if(m==='orig')return src;
+  const k=m==='thermal'?4:2,w=src.width/k|0,h=src.height/k|0,o=document.createElement('canvas');
+  o.width=w;o.height=h;const c=o.getContext('2d');c.drawImage(src,0,0,w,h);
+  const im=c.getImageData(0,0,w,h),d=im.data;
+  if(m==='thermal'){
+    const g=new Float32Array(w*h);
+    for(let i=0;i<w*h;i++)g[i]=((.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])-128)*1.3+140;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=y*w+x,v=g[i]<128?0:255,e=g[i]-v;g[i]=v;
+      if(x+1<w)g[i+1]+=e*7/16;
+      if(y+1<h){if(x)g[i+w-1]+=e*3/16;g[i+w]+=e*5/16;if(x+1<w)g[i+w+1]+=e/16;}
+    }
+    for(let i=0;i<w*h;i++){const v=g[i]?250:34;d[i*4]=d[i*4+1]=d[i*4+2]=v;}
+  }else if(FILM[m]){
+    // Film look: saturation, contrast, split toning (shadow/highlight tint; equal sh+hi = colour temperature),
+    // warm highlight glow, then grain and vignette. ca = red/blue fringing in px, like a cheap CCD lens.
+    const F={sat:1,con:1,bri:0,sh:[0,0,0],hi:[0,0,0],grain:0,vig:0,ca:0,bloom:0,...FILM[m]},r=rng(9),cx=w/2,cy=h/2,R=cx*cx+cy*cy;
+    if(F.ca){const s=d.slice(),a=F.ca;for(let p=0;p<w*h;p++){const x=p%w;d[p*4]=s[(p+(x+a<w?a:0))*4];d[p*4+2]=s[(p-(x>=a?a:0))*4+2];}}
+    for(let p=0,i=0;i<d.length;i+=4,p++){
+      // mw = custom B&W channel mix, like a yellow/red/green lens filter on mono film.
+      const y=F.mw?F.mw[0]*d[i]+F.mw[1]*d[i+1]+F.mw[2]*d[i+2]:.299*d[i]+.587*d[i+1]+.114*d[i+2],t=y/255,n=(r()-.5)*F.grain,x=p%w,z=p/w|0,v=1-F.vig*((x-cx)**2+(z-cy)**2)/R;
+      // shortcut: glow is a per-pixel highlight lift, not a real blurred bloom; blur it if it looks flat.
+      const b=F.bloom*Math.max(0,y-180),G=[b,b*.8,b*.55];
+      for(let k=0;k<3;k++){const q=F.mono?y:y+(d[i+k]-y)*F.sat;d[i+k]=((q-128)*F.con+128+F.bri+F.sh[k]*(1-t)+F.hi[k]*t+G[k]+n)*v;}
+    }
+  }else for(let i=0;i<d.length;i+=4){
+    const y=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+    if(m==='bw'){const v=(y-128)*1.15+128;d[i]=d[i+1]=d[i+2]=v;}
+    else{d[i]=y*.25+d[i]*.65+45;d[i+1]=y*.25+d[i+1]*.6+22;d[i+2]=y*.25+d[i+2]*.62+38;}
+  }
+  c.putImageData(im,0,0);return o;
+}
+// Our own curves, tuned by eye to echo classic film stocks (not Fujifilm's actual data).
+const FILM={
+  chrome:{sat:.7,con:1.12,sh:[-2,6,10],hi:[8,4,-6]},
+  velvia:{sat:1.45,con:1.15,sh:[-4,-4,6]},
+  astia:{sat:1.05,con:.92,bri:6,hi:[8,3,0]},
+  cneg:{sat:.85,con:1.15,sh:[-6,6,10],hi:[14,6,-10],grain:10,vig:.2},
+  eterna:{sat:.65,con:.85,bri:-4,sh:[0,8,12],hi:[6,2,-4],vig:.25},
+  acros:{mono:1,con:1.22,grain:18,vig:.25},
+  provia:{sat:1.12,con:1.06},
+  proneghi:{sat:.9,con:1.08,sh:[0,2,4],hi:[4,2,0]},
+  pronegstd:{sat:.82,con:.9,bri:4,sh:[0,3,6]},
+  nostalgic:{sat:.9,con:.95,bri:4,sh:[0,2,4],hi:[18,10,-8],grain:6,vig:.15},
+  reala:{sat:1,con:1.1,sh:[-2,0,2],hi:[2,1,0]},
+  bleach:{sat:.35,con:1.35,bri:-6,sh:[0,4,6],grain:8,vig:.3},
+  acrosye:{mono:1,mw:[.4,.5,.1],con:1.25,grain:18,vig:.25},
+  acrosr:{mono:1,mw:[.6,.35,.05],con:1.3,grain:18,vig:.25},
+  acrosg:{mono:1,mw:[.25,.65,.1],con:1.2,grain:18,vig:.25},
+  monoc:{mono:1,con:1.1},
+  sepia:{mono:1,con:1.05,sh:[14,4,-14],hi:[22,10,-12]},
+  superia:{sat:1.15,con:1.1,sh:[-4,6,2],hi:[6,6,-4],grain:12,vig:.15},
+  c200:{sat:1.05,con:1.05,bri:6,sh:[-2,6,4],hi:[10,8,-4],grain:12,vig:.15},
+  pro400h:{sat:.85,con:.92,bri:10,sh:[-4,6,8],hi:[6,6,2],grain:8},
+  vintage:{sat:.35,con:.95,sh:[20,8,-10],hi:[24,14,-6],grain:8,vig:.35},
+  summer:{sat:1.2,con:1.05,bri:12,hi:[12,6,-8]},
+  // CCD Cool/Flash/Night: values from ganjmeng/dazz-retro-camera presets (MIT), mapped to this filter's scale.
+  ccdcool:{sat:.85,con:1.15,bri:10,sh:[-8,-3,8],hi:[-8,-3,8],grain:16,vig:.4,ca:3,bloom:.3},
+  ccdflash:{sat:1.1,con:1.2,bri:20,sh:[4,0,-4],hi:[4,0,-4],grain:12,vig:.3,ca:2,bloom:.5},
+  ccdnight:{sat:1.2,con:1.3,bri:20,sh:[-4,0,4],hi:[-4,0,4],grain:32,vig:.55,ca:4,bloom:.6},
+  dispo:{sat:1.1,con:1.1,bri:8,sh:[0,6,-4],hi:[10,4,-8],grain:14,vig:.45,ca:4,bloom:.3},
+  gold:{sat:.95,con:1.05,bri:6,sh:[6,2,-8],hi:[16,8,-12],grain:10,vig:.2}
+};
+// [id, name, CSS filter that roughly matches it for the live camera preview]
+const LOOKS=[
+  ['orig','Gốc','none'],['bw','Đen trắng','grayscale(1) contrast(1.15)'],['thermal','In nhiệt','grayscale(1) contrast(1.8)'],
+  ['pink','Hồng pastel','sepia(.25) hue-rotate(-25deg) brightness(1.12) contrast(.85)'],
+  ['chrome','Classic Chrome','saturate(.7) contrast(1.12) sepia(.08)'],['velvia','Velvia','saturate(1.45) contrast(1.15)'],
+  ['astia','Astia','saturate(1.05) contrast(.92) brightness(1.03)'],['cneg','Classic Neg','saturate(.85) contrast(1.15) sepia(.15) hue-rotate(-5deg)'],
+  ['eterna','Eterna','saturate(.65) contrast(.85) brightness(.98)'],['acros','Acros','grayscale(1) contrast(1.22)'],
+  ['provia','Provia','saturate(1.12) contrast(1.06)'],['proneghi','Pro Neg Hi','saturate(.9) contrast(1.08)'],
+  ['pronegstd','Pro Neg Std','saturate(.82) contrast(.9) brightness(1.02)'],['nostalgic','Nostalgic Neg','saturate(.9) contrast(.95) sepia(.2) brightness(1.02)'],
+  ['reala','Reala Ace','contrast(1.1)'],['bleach','Bleach Bypass','saturate(.35) contrast(1.35) brightness(.97)'],
+  ['acrosye','Acros+Ye','grayscale(1) contrast(1.25)'],['acrosr','Acros+R','grayscale(1) contrast(1.3)'],['acrosg','Acros+G','grayscale(1) contrast(1.2)'],
+  ['monoc','Monochrome','grayscale(1) contrast(1.1)'],['sepia','Sepia','sepia(.85) contrast(1.05)'],
+  ['superia','Superia 400','saturate(1.15) contrast(1.1) hue-rotate(4deg)'],['c200','C200','saturate(1.05) contrast(1.05) brightness(1.03) sepia(.1)'],
+  ['pro400h','Pro 400H','saturate(.85) contrast(.92) brightness(1.05) hue-rotate(-4deg)'],
+  ['vintage','Vintage','sepia(.6) contrast(.95)'],['summer','Summer','saturate(1.2) brightness(1.08) sepia(.12)'],
+  ['ccdcool','CCD Cool','saturate(.85) contrast(1.15) brightness(1.04) hue-rotate(-6deg)'],
+  ['ccdflash','CCD Flash','saturate(1.1) contrast(1.2) brightness(1.08) sepia(.08)'],
+  ['ccdnight','CCD Night','saturate(1.2) contrast(1.3) brightness(1.08)'],
+  ['dispo','Máy dùng 1 lần','saturate(1.1) contrast(1.1) brightness(1.03) sepia(.1)'],
+  ['gold','Gold 200','saturate(.95) contrast(1.05) sepia(.25) brightness(1.03)']
+];
+['filters','livef'].forEach(id=>LOOKS.forEach(([m,name])=>{
+  const b=document.createElement('button');b.className='chip';b.dataset.m=m;b.setAttribute('aria-pressed',m==='orig');
+  b.innerHTML='<canvas width="64" height="48" aria-hidden="true"></canvas>';b.append(name);$(id).appendChild(b);
+}));
+// Small previews of shot 1 in each filter chip.
+function filterThumbs(){
+  const t=document.createElement('canvas');t.width=256;t.height=192;t.getContext('2d').drawImage(shots[0],0,0,256,192);
+  $('filters').querySelectorAll('canvas').forEach(cv=>{const m=cv.parentNode.dataset.m,c=cv.getContext('2d');c.imageSmoothingEnabled=m!=='thermal';c.drawImage(filt(t,m),0,0,64,48);cv.dataset.on=1;});
+}
+let mode='orig',fcache={};
+const photos=()=>fcache[mode]||(fcache[mode]=shots.map(s=>filt(s,mode)));
+
+// ---------- strip ----------
+const strip=$('strip'),M=36,PW=528,PH=396,GAP=18,TOP=64;
+let W,H,Y0,layout,frame='pinkpx',stickers=[],sel=-1;
+// strip: 4 photos stacked; grid: 2x2. Frames read W/H/Y0, so they adapt to either.
+function setLayout(l){
+  layout=l;const g=l==='grid';W=g?2*M+2*PW+GAP:600;Y0=TOP+(g?2:4)*PH+(g?1:3)*GAP;H=Y0+216;
+  strip.width=W;strip.height=H;strip.classList.toggle('grid',g);
+  stickers.forEach(s=>{const[w,h]=dim(s);s.x=Math.min(s.x,W-w);s.y=Math.min(s.y,H-h);});
+}
+const slot=i=>layout==='grid'?[M+(i%2)*(PW+GAP),TOP+(i>>1)*(PH+GAP)]:[M,TOP+i*(PH+GAP)];
+const date=new Date().toLocaleDateString('vi-VN');
+function snowDots(c,n,seed,a){const r=rng(seed);c.fillStyle=`rgba(255,255,255,${a})`;for(let i=0;i<n;i++){c.beginPath();c.arc(r()*W,r()*H,1.5+r()*2.5,0,7);c.fill();}}
+const MONO='ui-monospace,Consolas,"Courier New",monospace';
+function text(c,col,dcol,y,mono){
+  c.textAlign='center';c.fillStyle=col;c.font=mono?`700 44px ${MONO}`:'700 50px Fraunces,Georgia,serif';c.fillText($('cap').value,W/2,y);
+  c.fillStyle=dcol;c.font=mono?`700 22px ${MONO}`:'700 24px Fraunces,Georgia,serif';c.fillText(date,W/2,y+46);
+}
+// Canvas won't wait for the web font, so redraw once it arrives.
+document.fonts?.load('700 50px Fraunces').then(()=>{if(shots.length===4)render();});
+// Zigzag-edged paper strip, like a torn thermal receipt.
+function paper(c,x0,x1,y0,y1,z){
+  c.beginPath();c.moveTo(x0,y0+z);
+  for(let x=x0;x<x1;x+=z*2){c.lineTo(x+z,y0);c.lineTo(Math.min(x+z*2,x1),y0+z);}
+  c.lineTo(x1,y1-z);
+  for(let x=x1;x>x0;x-=z*2){c.lineTo(x-z,y1);c.lineTo(Math.max(x-z*2,x0),y1-z);}
+  c.closePath();
+}
+const FR={
+  pinkpx:{
+    bg(c){for(let x=0;x<W;x+=40){c.fillStyle=(x/40)%2?'#FDF1F3':'#FBE4E8';c.fillRect(x,0,40,H);}},
+    rim(c,x,y,w,h){c.fillStyle='#b9aeb1';c.fillRect(x-8+14,y-8+14,w+16,h+16);c.fillStyle='#111';c.fillRect(x-8,y-8,w+16,h+16);c.fillStyle='#fff';c.fillRect(x-4,y-4,w+8,h+8);},
+    over(c){
+      patch(c,'pflower',4,2,86,86);patch(c,'pstar',W-92,4,84,84);
+      patch(c,'burst',22,Y0+92,96,96);patch(c,'pheart',W-118,Y0+100,92,86);
+      text(c,'#111','#E86A92',Y0+90,true);
+    }
+  },
+  receipt:{
+    bg(c){c.fillStyle='#e8e2da';c.fillRect(0,0,W,H);c.save();c.shadowColor='rgba(0,0,0,.18)';c.shadowBlur=10;c.shadowOffsetY=4;paper(c,18,W-18,8,H-8,12);c.fillStyle='#fbfbf7';c.fill();c.restore();},
+    rim(c,x,y,w,h){c.fillStyle='#222';c.fillRect(x-3,y-3,w+6,h+6);},
+    over(c){
+      c.textAlign='center';c.fillStyle='#222';c.font=`700 30px ${MONO}`;c.fillText('* PHOTOBOOTH *',W/2,50);
+      const t=new Date(),hm=t.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+      c.setLineDash([8,6]);c.lineWidth=2;c.strokeStyle='#222';
+      [Y0+20,Y0+150].forEach(y=>{c.beginPath();c.moveTo(M,y);c.lineTo(W-M,y);c.stroke();});c.setLineDash([]);
+      c.font=`700 36px ${MONO}`;c.fillText($('cap').value.toUpperCase(),W/2,Y0+68);
+      c.font=`22px ${MONO}`;c.textAlign='left';c.fillText(date,M,Y0+110);c.textAlign='right';c.fillText(hm,W-M,Y0+110);
+      c.textAlign='center';c.font=`20px ${MONO}`;c.fillText('CẢM ƠN ĐÃ GHÉ CHỤP!  ♥',W/2,Y0+186);
+    }
+  },
+  candy:{
+    bg(c){
+      c.fillStyle='#FCE7EC';c.fillRect(0,0,W,H);
+      c.save();c.beginPath();c.rect(0,0,W,H);c.rect(20,20,W-40,H-40);c.clip('evenodd');
+      c.fillStyle='#fff';c.fillRect(0,0,W,H);c.strokeStyle='#E8334A';c.lineWidth=13;
+      for(let k=-H;k<W;k+=36){c.beginPath();c.moveTo(k,0);c.lineTo(k+H,H);c.stroke();}
+      c.restore();
+    },
+    rim(c,x,y,w,h){c.fillStyle='#fff';c.fillRect(x-8,y-8,w+16,h+16);},
+    over(c){spr(c,SP.bow,8,6,9,true);spr(c,SP.bow,W-8-72,6,9,true);spr(c,SP.holly,40,H-84,8,true);spr(c,SP.holly,W-40-72,H-84,8,true);text(c,'#B3263A','#9E1B2E',Y0+86);}
+  },
+  snow:{
+    bg(c){
+      const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#CDBDF7');g.addColorStop(1,'#9A84DF');c.fillStyle=g;c.fillRect(0,0,W,H);
+      const r=rng(7);for(let i=0;i<46;i++)spr(c,SP.snow,r()*(W-21),r()*H,3);
+    },
+    rim(c,x,y,w,h){c.fillStyle='#fff';c.fillRect(x-6,y-6,w+12,h+12);},
+    over(c){
+      c.fillStyle='#fff';for(let x=0;x<W;x+=12){const y=Y0+150+Math.round(Math.sin(x/70)*1.4)*12;c.fillRect(x,y,12,H-y);}
+      spr(c,SP.tree,28,Y0+96,9,true);spr(c,SP.tree,W-28-63,Y0+104,8,true);
+      spr(c,SP.snow,10,8,7,true);spr(c,SP.snow,W-10-49,8,7,true);
+      c.save();c.shadowColor='rgba(60,30,120,.5)';c.shadowBlur=8;text(c,'#fff','#fff',Y0+74);c.restore();
+    }
+  },
+  pastel:{
+    bg(c){for(let x=0;x<W;x+=48){c.fillStyle=(x/48)%2?'#FDF1F3':'#FBE4E8';c.fillRect(x,0,48,H);}},
+    rim(c,x,y,w,h){c.fillStyle='#8a8a8a';c.fillRect(x-4,y-4,w+18,h+18);c.fillStyle='#111';c.fillRect(x-10,y-10,w+20,h+20);c.fillStyle='#fff';c.fillRect(x-5,y-5,w+10,h+10);},
+    over(c){spr(c,SP.heart,14,12,6,true);spr(c,SP.star,W-14-42,10,6,true);spr(c,SP.spark,W/2-21,8,6,true);spr(c,SP.gift,30,Y0+120,8,true);spr(c,SP.heart,W-30-56,Y0+130,8,true);text(c,'#2b1d22','#B3263A',Y0+86);}
+  },
+  noel:{
+    bg(c){c.fillStyle='#14532D';c.fillRect(0,0,W,H);snowDots(c,160,3,.75);},
+    rim(c,x,y,w,h){c.fillStyle='#E6C36A';c.fillRect(x-8,y-8,w+16,h+16);c.fillStyle='#FBF6EC';c.fillRect(x-4,y-4,w+8,h+8);},
+    over(c){spr(c,SP.star,W/2-28,6,8,true);spr(c,SP.holly,14,10,6,true);spr(c,SP.holly,W-14-54,10,6,true);spr(c,SP.holly,40,H-70,7,true);spr(c,SP.holly,W-40-63,H-70,7,true);text(c,'#FBF6EC','#E6C36A',Y0+86);}
+  }
+};
+function render(exporting){
+  const c=strip.getContext('2d'),f=FR[frame];
+  c.clearRect(0,0,W,H);f.bg(c);
+  c.imageSmoothingEnabled=mode!=='thermal';
+  photos().forEach((s,i)=>{const[x,y]=slot(i);f.rim(c,x,y,PW,PH);c.drawImage(s,x,y,PW,PH);});
+  c.imageSmoothingEnabled=true;
+  f.over(c);
+  stickers.forEach((s,i)=>{
+    drawStk(c,s);
+    if(!exporting&&i===sel){const[w,h]=dim(s);c.save();c.setLineDash([10,8]);c.lineWidth=3;c.strokeStyle='#111';c.strokeRect(s.x-10,s.y-10,w+20,h+20);c.restore();}
+  });
+}
+// sticker palette
+const mkStk=k=>PATCH[k]?{k,w:110,h:110}:{k,p:9,w:SP[k][0].length*9,h:SP[k].length*9};
+['pheart','pflower','pstar','pblue','burst','heart','star','spark','snow','tree','bow','gift','holly'].forEach(k=>{
+  const b=document.createElement('button'),cv=document.createElement('canvas');
+  if(PATCH[k]){cv.width=cv.height=44;patch(cv.getContext('2d'),k,4,4,36,36);}
+  else{const rows=SP[k],p=4;cv.width=rows[0].length*p+8;cv.height=rows.length*p+8;spr(cv.getContext('2d'),rows,4,4,p,true);}
+  b.appendChild(cv);b.setAttribute('aria-label','Thêm sticker '+k);
+  b.onclick=()=>{const s=mkStk(k),[w,h]=dim(s);s.x=24+Math.random()*(W-48-w);s.y=TOP+Math.random()*(Y0-TOP-h);stickers.push(s);sel=stickers.length-1;render();};
+  $('stk').appendChild(b);
+});
+function pt(e){const r=strip.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];}
+let drag=null;
+strip.onpointerdown=e=>{
+  const[x,y]=pt(e);sel=-1;drag=null;
+  for(let i=stickers.length-1;i>=0;i--){const s=stickers[i],[w,h]=dim(s);if(x>=s.x-12&&x<=s.x+w+12&&y>=s.y-12&&y<=s.y+h+12){sel=i;drag={dx:x-s.x,dy:y-s.y};strip.setPointerCapture(e.pointerId);break;}}
+  render();
+};
+strip.onpointermove=e=>{if(!drag)return;const[x,y]=pt(e),s=stickers[sel];s.x=x-drag.dx;s.y=y-drag.dy;render();};
+strip.onpointerup=strip.onpointercancel=()=>{drag=null;};
+
+// ---------- controls ----------
+$('timers').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;T=+b.dataset.t;pick($('timers'),b);};
+const setMode=m=>{
+  mode=m;['filters','livef'].forEach(id=>pick($(id),$(id).querySelector(`[data-m=${m}]`)));
+  view.style.filter=LOOKS.find(l=>l[0]===m)[2];
+};
+$('filters').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;setMode(b.dataset.m);render();};
+$('livef').onclick=e=>{const b=e.target.closest('.chip');if(b)setMode(b.dataset.m);};
+$('layouts').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pick($('layouts'),b);setLayout(b.dataset.l);render();};
+setLayout('strip');
+// The receipt frame only looks right with thermal dots, so it switches the filter too.
+$('frames').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;frame=b.dataset.f;pick($('frames'),b);if(frame==='receipt')setMode('thermal');render();};
+$('start').onclick=startShoot;
+$('again').onclick=startShoot;
+$('go').onclick=shootAll;
+$('flip').onclick=async()=>{facing=facing==='user'?'environment':'user';if(await openCam())loop();};
+$('stop').onclick=()=>{run++;$('count').textContent='';stopCam();show('home');};
+$('del').onclick=()=>{if(sel>=0)stickers.splice(sel,1);else stickers.pop();sel=-1;render();};
+$('cap').oninput=()=>render();
+function jpeg(){render(true);return new Promise(r=>strip.toBlob(b=>{render();r(b);},'image/jpeg',.92));}
+const fname=()=>`photobooth-${Date.now()}.jpg`;
+$('dl').onclick=async()=>{const a=document.createElement('a');a.href=URL.createObjectURL(await jpeg());a.download=fname();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
+try{if(navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}))$('share').hidden=false;}catch(e){}
+$('share').onclick=async()=>{try{await navigator.share({files:[new File([await jpeg()],fname(),{type:'image/jpeg'})]});}catch(e){}};
+
+// QR download: the JPEG goes into Firestore (project hen-uoc-t4574, collection pb; rules allow create + get only),
+// the QR points back here with ?p=<id>. Firestore caps a doc at 1MB, so drop quality until it fits.
+const PB='https://firestore.googleapis.com/v1/projects/hen-uoc-t4574/databases/(default)/documents/pb',PBK='AIzaSyBVJbU91Dqb2ioHM7_TKW2brF-VbcrxwA0';
+$('qr').onclick=async()=>{
+  const btn=$('qr'),msg=$('qrmsg');btn.disabled=true;$('qrbox').hidden=false;$('qrimg').hidden=true;msg.textContent='Đang gửi ảnh…';
+  try{
+    render(true);let b64='';for(const q of [.85,.72,.6,.48,.36]){b64=strip.toDataURL('image/jpeg',q).split(',')[1];if(b64.length<880000)break;}render();
+    if(b64.length>=880000)throw new Error('Ảnh quá lớn');
+    const r=await fetch(`${PB}?key=${PBK}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{img:{stringValue:b64}}})});
+    if(!r.ok)throw new Error('Máy chủ trả lỗi '+r.status);
+    const url=`${location.origin}${location.pathname}?p=${(await r.json()).name.split('/').pop()}`,qr=qrcode(0,'M');
+    qr.addData(url);qr.make();$('qrimg').src=qr.createDataURL(5,2);$('qrimg').hidden=false;
+    msg.textContent='Quét mã để tải ảnh về điện thoại.';
+  }catch(e){msg.textContent='Không gửi được ảnh: '+e.message+'. Thử lại hoặc bấm Tải ảnh.';}
+  btn.disabled=false;
+};
+$('again').addEventListener('click',()=>{$('qrbox').hidden=true;});
+const pid=new URLSearchParams(location.search).get('p');
+if(pid&&/^[A-Za-z0-9]{1,40}$/.test(pid)){
+  show('got');
+  fetch(`${PB}/${pid}?key=${PBK}`).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+    const src='data:image/jpeg;base64,'+j.fields.img.stringValue;$('gotimg').src=src;$('gotdl').href=src;
+  }).catch(()=>{$('goterr').textContent='Không tìm thấy ảnh. Mã QR có thể đã hết hạn.';});
+}
+</script>
+</body></html>
