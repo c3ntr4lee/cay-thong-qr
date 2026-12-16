@@ -19,6 +19,11 @@ h1{font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:clamp(3
 .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .chip{border:2px solid #111;background:#fff;color:#111;padding:8px 14px;border-radius:999px;font-size:14px;cursor:pointer;min-height:40px}
 .chip[aria-pressed=true]{background:#111;color:#fff}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;max-width:100%;padding-bottom:4px}
+.chips.scroll .chip{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:12px;padding:6px 8px}
+.chip canvas{width:64px;height:48px;border-radius:6px;display:block}
+.chip canvas:not([data-on]){display:none}
+#strip.grid{height:auto;width:min(100%,620px)}
 .lbl{font-size:13px;color:#6b5560;margin:4px 0 -6px}
 #cam{width:min(62vw,250px);height:auto;image-rendering:pixelated}
 .px.big{font-size:26px;padding:16px 48px;letter-spacing:.14em;border-width:4px;box-shadow:inset -4px -4px 0 #d0789a,inset 4px 4px 0 #fde0ea,6px 6px 0 #b9aeb1}
@@ -67,6 +72,7 @@ video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 
 <section id="shoot" class="scr">
   <div class="stage"><canvas id="view" width="960" height="720"></canvas><div id="count" aria-hidden="true"></div></div>
+  <div class="chips scroll" id="livef" aria-label="Màu ảnh"></div>
   <div class="thumbs" id="thumbs"></div>
   <div class="row">
     <button class="px go" id="go">Chụp 4 tấm</button>
@@ -80,11 +86,11 @@ video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
     <canvas id="strip" width="600" height="1918" aria-label="Dải 4 ảnh đã chụp"></canvas>
     <div class="panel">
       <h2>Màu ảnh</h2>
-      <div class="chips" id="filters">
-        <button class="chip" data-m="orig" aria-pressed="true">Gốc</button>
-        <button class="chip" data-m="bw" aria-pressed="false">Đen trắng</button>
-        <button class="chip" data-m="thermal" aria-pressed="false">In nhiệt</button>
-        <button class="chip" data-m="pink" aria-pressed="false">Hồng pastel</button>
+      <div class="chips scroll" id="filters"></div>
+      <h2>Bố cục</h2>
+      <div class="chips" id="layouts">
+        <button class="chip" data-l="strip" aria-pressed="true">Dải dọc</button>
+        <button class="chip" data-l="grid" aria-pressed="false">Lưới 2×2</button>
       </div>
       <h2>Viền</h2>
       <div class="chips" id="frames">
@@ -222,7 +228,7 @@ async function shootAll(){
     const f=$('flash');f.style.transition='none';f.style.opacity=1;requestAnimationFrame(()=>{f.style.transition='';f.style.opacity=0;});
     thumbs();await sleep(700);if(my!==run)return;
   }
-  stopCam();stickers=[];sel=-1;fcache={};show('edit');render();say('Đã chụp xong 4 tấm');
+  stopCam();stickers=[];sel=-1;fcache={};show('edit');filterThumbs();render();say('Đã chụp xong 4 tấm');
 }
 
 // ---------- colour filters ----------
@@ -241,6 +247,13 @@ function filt(src,m){
       if(y+1<h){if(x)g[i+w-1]+=e*3/16;g[i+w]+=e*5/16;if(x+1<w)g[i+w+1]+=e/16;}
     }
     for(let i=0;i<w*h;i++){const v=g[i]?250:34;d[i*4]=d[i*4+1]=d[i*4+2]=v;}
+  }else if(FILM[m]){
+    // Film look: saturation, contrast, split toning (shadow/highlight tint), then grain and vignette.
+    const F={sat:1,con:1,bri:0,sh:[0,0,0],hi:[0,0,0],grain:0,vig:0,...FILM[m]},r=rng(9),cx=w/2,cy=h/2,R=cx*cx+cy*cy;
+    for(let p=0,i=0;i<d.length;i+=4,p++){
+      const y=.299*d[i]+.587*d[i+1]+.114*d[i+2],t=y/255,n=(r()-.5)*F.grain,x=p%w,z=p/w|0,v=1-F.vig*((x-cx)**2+(z-cy)**2)/R;
+      for(let k=0;k<3;k++){const q=F.mono?y:y+(d[i+k]-y)*F.sat;d[i+k]=((q-128)*F.con+128+F.bri+F.sh[k]*(1-t)+F.hi[k]*t+n)*v;}
+    }
   }else for(let i=0;i<d.length;i+=4){
     const y=.299*d[i]+.587*d[i+1]+.114*d[i+2];
     if(m==='bw'){const v=(y-128)*1.15+128;d[i]=d[i+1]=d[i+2]=v;}
@@ -248,13 +261,48 @@ function filt(src,m){
   }
   c.putImageData(im,0,0);return o;
 }
+// Our own curves, tuned by eye to echo classic film stocks (not Fujifilm's actual data).
+const FILM={
+  chrome:{sat:.7,con:1.12,sh:[-2,6,10],hi:[8,4,-6]},
+  velvia:{sat:1.45,con:1.15,sh:[-4,-4,6]},
+  astia:{sat:1.05,con:.92,bri:6,hi:[8,3,0]},
+  cneg:{sat:.85,con:1.15,sh:[-6,6,10],hi:[14,6,-10],grain:10,vig:.2},
+  eterna:{sat:.65,con:.85,bri:-4,sh:[0,8,12],hi:[6,2,-4],vig:.25},
+  acros:{mono:1,con:1.22,grain:18,vig:.25},
+  vintage:{sat:.35,con:.95,sh:[20,8,-10],hi:[24,14,-6],grain:8,vig:.35},
+  summer:{sat:1.2,con:1.05,bri:12,hi:[12,6,-8]}
+};
+// [id, name, CSS filter that roughly matches it for the live camera preview]
+const LOOKS=[
+  ['orig','Gốc','none'],['bw','Đen trắng','grayscale(1) contrast(1.15)'],['thermal','In nhiệt','grayscale(1) contrast(1.8)'],
+  ['pink','Hồng pastel','sepia(.25) hue-rotate(-25deg) brightness(1.12) contrast(.85)'],
+  ['chrome','Classic Chrome','saturate(.7) contrast(1.12) sepia(.08)'],['velvia','Velvia','saturate(1.45) contrast(1.15)'],
+  ['astia','Astia','saturate(1.05) contrast(.92) brightness(1.03)'],['cneg','Classic Neg','saturate(.85) contrast(1.15) sepia(.15) hue-rotate(-5deg)'],
+  ['eterna','Eterna','saturate(.65) contrast(.85) brightness(.98)'],['acros','Acros','grayscale(1) contrast(1.22)'],
+  ['vintage','Vintage','sepia(.6) contrast(.95)'],['summer','Summer','saturate(1.2) brightness(1.08) sepia(.12)']
+];
+['filters','livef'].forEach(id=>LOOKS.forEach(([m,name])=>{
+  const b=document.createElement('button');b.className='chip';b.dataset.m=m;b.setAttribute('aria-pressed',m==='orig');
+  b.innerHTML='<canvas width="64" height="48" aria-hidden="true"></canvas>';b.append(name);$(id).appendChild(b);
+}));
+// Small previews of shot 1 in each filter chip.
+function filterThumbs(){
+  const t=document.createElement('canvas');t.width=256;t.height=192;t.getContext('2d').drawImage(shots[0],0,0,256,192);
+  $('filters').querySelectorAll('canvas').forEach(cv=>{const m=cv.parentNode.dataset.m,c=cv.getContext('2d');c.imageSmoothingEnabled=m!=='thermal';c.drawImage(filt(t,m),0,0,64,48);cv.dataset.on=1;});
+}
 let mode='orig',fcache={};
 const photos=()=>fcache[mode]||(fcache[mode]=shots.map(s=>filt(s,mode)));
 
 // ---------- strip ----------
-const strip=$('strip'),W=600,M=36,PW=528,PH=396,GAP=18,TOP=64,Y0=TOP+4*PH+3*GAP,H=Y0+216;
-strip.height=H;
-let frame='pinkpx',stickers=[],sel=-1;
+const strip=$('strip'),M=36,PW=528,PH=396,GAP=18,TOP=64;
+let W,H,Y0,layout,frame='pinkpx',stickers=[],sel=-1;
+// strip: 4 photos stacked; grid: 2x2. Frames read W/H/Y0, so they adapt to either.
+function setLayout(l){
+  layout=l;const g=l==='grid';W=g?2*M+2*PW+GAP:600;Y0=TOP+(g?2:4)*PH+(g?1:3)*GAP;H=Y0+216;
+  strip.width=W;strip.height=H;strip.classList.toggle('grid',g);
+  stickers.forEach(s=>{const[w,h]=dim(s);s.x=Math.min(s.x,W-w);s.y=Math.min(s.y,H-h);});
+}
+const slot=i=>layout==='grid'?[M+(i%2)*(PW+GAP),TOP+(i>>1)*(PH+GAP)]:[M,TOP+i*(PH+GAP)];
 const date=new Date().toLocaleDateString('vi-VN');
 function snowDots(c,n,seed,a){const r=rng(seed);c.fillStyle=`rgba(255,255,255,${a})`;for(let i=0;i<n;i++){c.beginPath();c.arc(r()*W,r()*H,1.5+r()*2.5,0,7);c.fill();}}
 const MONO='ui-monospace,Consolas,"Courier New",monospace';
@@ -332,7 +380,7 @@ function render(exporting){
   const c=strip.getContext('2d'),f=FR[frame];
   c.clearRect(0,0,W,H);f.bg(c);
   c.imageSmoothingEnabled=mode!=='thermal';
-  photos().forEach((s,i)=>{const y=TOP+i*(PH+GAP);f.rim(c,M,y,PW,PH);c.drawImage(s,M,y,PW,PH);});
+  photos().forEach((s,i)=>{const[x,y]=slot(i);f.rim(c,x,y,PW,PH);c.drawImage(s,x,y,PW,PH);});
   c.imageSmoothingEnabled=true;
   f.over(c);
   stickers.forEach((s,i)=>{
@@ -362,8 +410,14 @@ strip.onpointerup=strip.onpointercancel=()=>{drag=null;};
 
 // ---------- controls ----------
 $('timers').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;T=+b.dataset.t;pick($('timers'),b);};
-const setMode=m=>{mode=m;pick($('filters'),$('filters').querySelector(`[data-m=${m}]`));};
+const setMode=m=>{
+  mode=m;['filters','livef'].forEach(id=>pick($(id),$(id).querySelector(`[data-m=${m}]`)));
+  view.style.filter=LOOKS.find(l=>l[0]===m)[2];
+};
 $('filters').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;setMode(b.dataset.m);render();};
+$('livef').onclick=e=>{const b=e.target.closest('.chip');if(b)setMode(b.dataset.m);};
+$('layouts').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pick($('layouts'),b);setLayout(b.dataset.l);render();};
+setLayout('strip');
 // The receipt frame only looks right with thermal dots, so it switches the filter too.
 $('frames').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;frame=b.dataset.f;pick($('frames'),b);if(frame==='receipt')setMode('thermal');render();};
 $('start').onclick=startShoot;
