@@ -51,7 +51,12 @@ input[type=text]{font:inherit;padding:10px;border:2px solid #111;border-radius:8
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#flash{transition:none}}
-</style></head>
+#qrbox{text-align:center;margin-top:12px}#qrimg{image-rendering:pixelated;background:#fff;border-radius:8px}
+#got{text-align:center}
+</style>
+<!-- qrcode-generator 1.4.4, MIT, Kazuhiko Arase -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+</head>
 <body>
 <section id="home" class="scr on">
   <canvas class="corner" data-k="pflower" style="left:8px;top:60px" aria-hidden="true"></canvas>
@@ -112,10 +117,19 @@ video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
       <div class="row">
         <button class="px go" id="dl">Tải ảnh</button>
         <button class="px sm" id="share" hidden>Chia sẻ</button>
+        <button class="px sm" id="qr">Tải bằng QR</button>
         <button class="px sm" id="again">Chụp lại</button>
       </div>
+      <div id="qrbox" hidden><img id="qrimg" alt="Mã QR tải ảnh" width="200" height="200"><p class="hint" id="qrmsg" role="status"></p></div>
     </div>
   </div>
+</section>
+
+<section id="got" class="scr">
+  <h1>holiday photobooth</h1>
+  <img id="gotimg" alt="Ảnh photobooth" style="max-width:min(100%,520px);border:2px solid #111;border-radius:10px">
+  <p id="goterr" role="alert"></p>
+  <div class="row"><a class="px go" id="gotdl" download="photobooth.jpg">Lưu ảnh</a><a class="px sm" href="./photobooth.html">Tự chụp</a></div>
 </section>
 
 <div id="flash"></div>
@@ -255,7 +269,8 @@ function filt(src,m){
     const F={sat:1,con:1,bri:0,sh:[0,0,0],hi:[0,0,0],grain:0,vig:0,ca:0,bloom:0,...FILM[m]},r=rng(9),cx=w/2,cy=h/2,R=cx*cx+cy*cy;
     if(F.ca){const s=d.slice(),a=F.ca;for(let p=0;p<w*h;p++){const x=p%w;d[p*4]=s[(p+(x+a<w?a:0))*4];d[p*4+2]=s[(p-(x>=a?a:0))*4+2];}}
     for(let p=0,i=0;i<d.length;i+=4,p++){
-      const y=.299*d[i]+.587*d[i+1]+.114*d[i+2],t=y/255,n=(r()-.5)*F.grain,x=p%w,z=p/w|0,v=1-F.vig*((x-cx)**2+(z-cy)**2)/R;
+      // mw = custom B&W channel mix, like a yellow/red/green lens filter on mono film.
+      const y=F.mw?F.mw[0]*d[i]+F.mw[1]*d[i+1]+F.mw[2]*d[i+2]:.299*d[i]+.587*d[i+1]+.114*d[i+2],t=y/255,n=(r()-.5)*F.grain,x=p%w,z=p/w|0,v=1-F.vig*((x-cx)**2+(z-cy)**2)/R;
       // shortcut: glow is a per-pixel highlight lift, not a real blurred bloom; blur it if it looks flat.
       const b=F.bloom*Math.max(0,y-180),G=[b,b*.8,b*.55];
       for(let k=0;k<3;k++){const q=F.mono?y:y+(d[i+k]-y)*F.sat;d[i+k]=((q-128)*F.con+128+F.bri+F.sh[k]*(1-t)+F.hi[k]*t+G[k]+n)*v;}
@@ -275,6 +290,20 @@ const FILM={
   cneg:{sat:.85,con:1.15,sh:[-6,6,10],hi:[14,6,-10],grain:10,vig:.2},
   eterna:{sat:.65,con:.85,bri:-4,sh:[0,8,12],hi:[6,2,-4],vig:.25},
   acros:{mono:1,con:1.22,grain:18,vig:.25},
+  provia:{sat:1.12,con:1.06},
+  proneghi:{sat:.9,con:1.08,sh:[0,2,4],hi:[4,2,0]},
+  pronegstd:{sat:.82,con:.9,bri:4,sh:[0,3,6]},
+  nostalgic:{sat:.9,con:.95,bri:4,sh:[0,2,4],hi:[18,10,-8],grain:6,vig:.15},
+  reala:{sat:1,con:1.1,sh:[-2,0,2],hi:[2,1,0]},
+  bleach:{sat:.35,con:1.35,bri:-6,sh:[0,4,6],grain:8,vig:.3},
+  acrosye:{mono:1,mw:[.4,.5,.1],con:1.25,grain:18,vig:.25},
+  acrosr:{mono:1,mw:[.6,.35,.05],con:1.3,grain:18,vig:.25},
+  acrosg:{mono:1,mw:[.25,.65,.1],con:1.2,grain:18,vig:.25},
+  monoc:{mono:1,con:1.1},
+  sepia:{mono:1,con:1.05,sh:[14,4,-14],hi:[22,10,-12]},
+  superia:{sat:1.15,con:1.1,sh:[-4,6,2],hi:[6,6,-4],grain:12,vig:.15},
+  c200:{sat:1.05,con:1.05,bri:6,sh:[-2,6,4],hi:[10,8,-4],grain:12,vig:.15},
+  pro400h:{sat:.85,con:.92,bri:10,sh:[-4,6,8],hi:[6,6,2],grain:8},
   vintage:{sat:.35,con:.95,sh:[20,8,-10],hi:[24,14,-6],grain:8,vig:.35},
   summer:{sat:1.2,con:1.05,bri:12,hi:[12,6,-8]},
   // CCD Cool/Flash/Night: values from ganjmeng/dazz-retro-camera presets (MIT), mapped to this filter's scale.
@@ -291,6 +320,13 @@ const LOOKS=[
   ['chrome','Classic Chrome','saturate(.7) contrast(1.12) sepia(.08)'],['velvia','Velvia','saturate(1.45) contrast(1.15)'],
   ['astia','Astia','saturate(1.05) contrast(.92) brightness(1.03)'],['cneg','Classic Neg','saturate(.85) contrast(1.15) sepia(.15) hue-rotate(-5deg)'],
   ['eterna','Eterna','saturate(.65) contrast(.85) brightness(.98)'],['acros','Acros','grayscale(1) contrast(1.22)'],
+  ['provia','Provia','saturate(1.12) contrast(1.06)'],['proneghi','Pro Neg Hi','saturate(.9) contrast(1.08)'],
+  ['pronegstd','Pro Neg Std','saturate(.82) contrast(.9) brightness(1.02)'],['nostalgic','Nostalgic Neg','saturate(.9) contrast(.95) sepia(.2) brightness(1.02)'],
+  ['reala','Reala Ace','contrast(1.1)'],['bleach','Bleach Bypass','saturate(.35) contrast(1.35) brightness(.97)'],
+  ['acrosye','Acros+Ye','grayscale(1) contrast(1.25)'],['acrosr','Acros+R','grayscale(1) contrast(1.3)'],['acrosg','Acros+G','grayscale(1) contrast(1.2)'],
+  ['monoc','Monochrome','grayscale(1) contrast(1.1)'],['sepia','Sepia','sepia(.85) contrast(1.05)'],
+  ['superia','Superia 400','saturate(1.15) contrast(1.1) hue-rotate(4deg)'],['c200','C200','saturate(1.05) contrast(1.05) brightness(1.03) sepia(.1)'],
+  ['pro400h','Pro 400H','saturate(.85) contrast(.92) brightness(1.05) hue-rotate(-4deg)'],
   ['vintage','Vintage','sepia(.6) contrast(.95)'],['summer','Summer','saturate(1.2) brightness(1.08) sepia(.12)'],
   ['ccdcool','CCD Cool','saturate(.85) contrast(1.15) brightness(1.04) hue-rotate(-6deg)'],
   ['ccdflash','CCD Flash','saturate(1.1) contrast(1.2) brightness(1.08) sepia(.08)'],
@@ -451,5 +487,30 @@ const fname=()=>`photobooth-${Date.now()}.jpg`;
 $('dl').onclick=async()=>{const a=document.createElement('a');a.href=URL.createObjectURL(await jpeg());a.download=fname();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
 try{if(navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}))$('share').hidden=false;}catch(e){}
 $('share').onclick=async()=>{try{await navigator.share({files:[new File([await jpeg()],fname(),{type:'image/jpeg'})]});}catch(e){}};
+
+// QR download: the JPEG goes into Firestore (project hen-uoc-t4574, collection pb; rules allow create + get only),
+// the QR points back here with ?p=<id>. Firestore caps a doc at 1MB, so drop quality until it fits.
+const PB='https://firestore.googleapis.com/v1/projects/hen-uoc-t4574/databases/(default)/documents/pb',PBK='AIzaSyBVJbU91Dqb2ioHM7_TKW2brF-VbcrxwA0';
+$('qr').onclick=async()=>{
+  const btn=$('qr'),msg=$('qrmsg');btn.disabled=true;$('qrbox').hidden=false;$('qrimg').hidden=true;msg.textContent='Đang gửi ảnh…';
+  try{
+    render(true);let b64='';for(const q of [.85,.72,.6,.48,.36]){b64=strip.toDataURL('image/jpeg',q).split(',')[1];if(b64.length<880000)break;}render();
+    if(b64.length>=880000)throw new Error('Ảnh quá lớn');
+    const r=await fetch(`${PB}?key=${PBK}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{img:{stringValue:b64}}})});
+    if(!r.ok)throw new Error('Máy chủ trả lỗi '+r.status);
+    const url=`${location.origin}${location.pathname}?p=${(await r.json()).name.split('/').pop()}`,qr=qrcode(0,'M');
+    qr.addData(url);qr.make();$('qrimg').src=qr.createDataURL(5,2);$('qrimg').hidden=false;
+    msg.textContent='Quét mã để tải ảnh về điện thoại.';
+  }catch(e){msg.textContent='Không gửi được ảnh: '+e.message+'. Thử lại hoặc bấm Tải ảnh.';}
+  btn.disabled=false;
+};
+$('again').addEventListener('click',()=>{$('qrbox').hidden=true;});
+const pid=new URLSearchParams(location.search).get('p');
+if(pid&&/^[A-Za-z0-9]{1,40}$/.test(pid)){
+  show('got');
+  fetch(`${PB}/${pid}?key=${PBK}`).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+    const src='data:image/jpeg;base64,'+j.fields.img.stringValue;$('gotimg').src=src;$('gotdl').href=src;
+  }).catch(()=>{$('goterr').textContent='Không tìm thấy ảnh. Mã QR có thể đã hết hạn.';});
+}
 </script>
 </body></html>
