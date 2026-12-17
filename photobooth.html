@@ -81,7 +81,7 @@ body[data-s=shoot] .shapes,body[data-s=edit] .shapes,body[data-s=gal] .shapes{op
 .stage{background:#fff;border-radius:24px;padding:18px;display:flex;justify-content:center;box-shadow:inset 0 0 0 2px #e3e6f5}
 .cv{position:relative;display:inline-block;line-height:0}
 .cv canvas{display:block;max-width:100%;max-height:72vh;box-shadow:0 8px 24px rgba(31,35,64,.18)}
-#layer{position:absolute;inset:0;touch-action:none;overflow:hidden}
+#layer{position:absolute;left:0;top:0;touch-action:none;overflow:hidden}
 .stk{position:absolute;cursor:move}
 .stk img{width:100%;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .stk button,.stk span{display:none;position:absolute;width:30px;height:30px;border-radius:50%;border:3px solid #fff;padding:0;line-height:1}
@@ -581,6 +581,8 @@ $('sgrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;const src
  const n=stickers.length,[sx,sy,sw,sh]=LAY[layout].slots[0],o=(n%4)*sw*.06;stickers.push({src,img,x:sx+sw/2+o,y:sy+sh/2+o,s:sw*.18,r:0});sel=stickers.length-1;drawLayer();};
 $('clr').onclick=()=>{stickers=[];sel=-1;drawLayer();};
 function place(d,s){d.style.cssText=`left:${s.x/W*100}%;top:${s.y/H*100}%;width:${s.s/W*100}%;transform:translate(-50%,-50%) rotate(${s.r}rad)`;}
+// Safari: .cv keeps the unshrunk canvas width under max-height, so size the layer from the canvas itself
+new ResizeObserver(()=>{layer.style.width=out.clientWidth+'px';layer.style.height=out.clientHeight+'px';}).observe(out);
 function drawLayer(){dlReset();layer.innerHTML='';stickers.forEach((s,i)=>{const d=document.createElement('div');d.className='stk'+(i===sel?' sel':'');d.dataset.i=i;d.innerHTML=`<img src="${s.src}" alt=""><button class="h-del" aria-label="Bỏ sticker">×</button><span class="h-rs"></span>`;place(d,s);layer.appendChild(d);});}
 let drag=null;
 const pt=(e,R)=>[(e.clientX-R.left)*W/R.width,(e.clientY-R.top)*H/R.height];
